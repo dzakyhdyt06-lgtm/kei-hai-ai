@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { KeyRound, BrainCircuit, HardDrive, Smartphone } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
-import { DEFAULT_GEMINI_MODEL, DEFAULT_MODEL, availableProviders } from "@/lib/report/generate";
+import { aiConfigured, DEFAULT_MODEL } from "@/lib/report/generate";
 import { formatBytes } from "@/lib/labels";
 
 export default async function SettingsPage() {
@@ -15,8 +15,7 @@ export default async function SettingsPage() {
     supabase.from("project_documents").select("size_bytes"),
   ]);
   const docBytes = (docs ?? []).reduce((n, d) => n + (d.size_bytes ?? 0), 0);
-  const providers = availableProviders();
-  const ai = providers.length > 0;
+  const ai = aiConfigured();
 
   return <AppShell email={user.email || "Owner"} active="settings"><div className="content">
     <div className="page-head"><div><div className="eyebrow">SYSTEM</div><h1 className="page-title">Settings</h1><p className="page-desc">Akun, keamanan, dan status layanan aplikasi.</p></div></div>
@@ -31,10 +30,9 @@ export default async function SettingsPage() {
       <section className="panel"><div className="panel-title"><BrainCircuit size={15}/> Laporan AI</div>
         <div className="detail-list one">
           <div className="detail-item"><small>Status</small><strong className={ai ? "ok" : "warn"}>{ai ? "Aktif" : "Belum aktif"}</strong></div>
-          <div className="detail-item"><small>Claude</small><strong className={providers.includes("claude") ? "ok" : ""}>{providers.includes("claude") ? process.env.ANTHROPIC_MODEL || DEFAULT_MODEL : "Belum diisi"}</strong></div>
-          <div className="detail-item"><small>Gemini (gratis)</small><strong className={providers.includes("gemini") ? "ok" : ""}>{providers.includes("gemini") ? process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL : "Belum diisi"}</strong></div>
+          <div className="detail-item"><small>Model</small><strong>{process.env.ANTHROPIC_MODEL || DEFAULT_MODEL}</strong></div>
         </div>
-        {!ai && <p className="subline" style={{marginTop:12}}>Isi <code>GEMINI_API_KEY</code> (gratis dari Google AI Studio) atau <code>ANTHROPIC_API_KEY</code> di Environment Variables hosting, lalu deploy ulang.</p>}
+        {!ai && <p className="subline" style={{marginTop:12}}>Isi <code>ANTHROPIC_API_KEY</code> di <code>.env.local</code> (lokal) atau Environment Variables di hosting, lalu jalankan ulang aplikasi.</p>}
       </section>
       <section className="panel"><div className="panel-title"><HardDrive size={15}/> Penyimpanan</div>
         <div className="detail-list one">

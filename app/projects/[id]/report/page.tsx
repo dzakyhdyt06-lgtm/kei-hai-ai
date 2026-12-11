@@ -5,7 +5,7 @@ import { ProjectHeader, ProjectTabs } from "@/components/project-tabs";
 import { ConfirmButton, SubmitButton } from "@/components/confirm-button";
 import { createBlankReport, generateReportAction, saveReport } from "@/app/projects/report-actions";
 import { loadProject } from "@/lib/projects";
-import { PROVIDER_LABEL, availableProviders } from "@/lib/report/generate";
+import { aiConfigured } from "@/lib/report/generate";
 import { REPORT_SECTIONS, SECTION_PHOTOS, normalizeSections } from "@/lib/report/sections";
 import type { ProjectReport } from "@/lib/types";
 
@@ -25,9 +25,7 @@ export default async function ReportPage({ params, searchParams }: {
     supabase.from("project_documents").select("*", { count: "exact", head: true }).eq("project_id", id),
   ]);
   const report = data as ProjectReport | null;
-  const providers = availableProviders();
-  const ai = providers.length > 0;
-  const multi = providers.length > 1;
+  const ai = aiConfigured();
   const hidden = <input type="hidden" name="project_id" value={p.id}/>;
 
   return <AppShell email={user.email || "Owner"} active="projects"><div className="content">
@@ -48,8 +46,8 @@ export default async function ReportPage({ params, searchParams }: {
       {!photoCount && !docCount && <div className="alert info">Tips: upload foto dan dokumen dulu supaya laporannya lengkap.</div>}
       <div className="state-actions">
         {ai
-          ? providers.map(pv => <form key={pv} action={generateReportAction}>{hidden}<input type="hidden" name="provider" value={pv}/><SubmitButton className={pv === providers[0] ? "btn" : "btn secondary"} pendingText={`${PROVIDER_LABEL[pv]} sedang menulis… (±1 menit)`}><Sparkles size={15}/> Generate dengan {multi ? PROVIDER_LABEL[pv] : "AI"}</SubmitButton></form>)
-          : <div className="alert info">AI belum aktif. Isi <code>GEMINI_API_KEY</code> (gratis) atau <code>ANTHROPIC_API_KEY</code> di hosting untuk memakai fitur ini.</div>}
+          ? <form action={generateReportAction}>{hidden}<SubmitButton pendingText="AI sedang menulis… (±1 menit)"><Sparkles size={15}/> Generate dengan AI</SubmitButton></form>
+          : <div className="alert info">AI belum aktif. Isi <code>ANTHROPIC_API_KEY</code> di <code>.env.local</code> / hosting untuk memakai fitur ini.</div>}
         <form action={createBlankReport}>{hidden}<SubmitButton className="btn secondary" pendingText="Membuat…">Mulai dari template kosong</SubmitButton></form>
       </div>
     </section> : <>
@@ -89,7 +87,7 @@ export default async function ReportPage({ params, searchParams }: {
 
       <section className="panel regen">
         <div><div className="panel-title">Generate ulang dengan AI</div><div className="subline">Menimpa isi semua bagian di atas dengan draf baru. Caption foto yang sudah Anda isi tidak diubah.</div></div>
-        {ai && <div className="state-actions">{providers.map(pv => <form key={pv} action={generateReportAction}>{hidden}<input type="hidden" name="provider" value={pv}/><ConfirmButton message="Isi laporan sekarang akan ditimpa draf baru dari AI. Lanjutkan?" className="btn secondary"><Sparkles size={14}/> Generate ulang{multi ? ` (${PROVIDER_LABEL[pv]})` : ""}</ConfirmButton></form>)}</div>}
+        {ai && <form action={generateReportAction}>{hidden}<ConfirmButton message="Isi laporan sekarang akan ditimpa draf baru dari AI. Lanjutkan?" className="btn secondary"><Sparkles size={14}/> Generate ulang</ConfirmButton></form>}
       </section>
     </>}
   </div></AppShell>;
