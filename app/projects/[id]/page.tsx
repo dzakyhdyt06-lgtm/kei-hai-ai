@@ -3,6 +3,7 @@ import { Camera, FileText, BrainCircuit, Pencil, MapPin } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { ProjectHeader, ProjectTabs } from "@/components/project-tabs";
 import { SubmitButton } from "@/components/confirm-button";
+import { ExportClaudeButton } from "@/components/export-claude-button";
 import { updateProjectStatus } from "@/app/projects/actions";
 import { loadProject } from "@/lib/projects";
 import { PROJECT_STATUSES, statusLabel, statusPillClass } from "@/lib/status";
@@ -46,5 +47,10 @@ export default async function ProjectDetailPage({params, searchParams}:{params:P
       <Link href={`/projects/${p.id}/documents`} className="stat module"><FileText size={18}/><div className="module-title">Dokumen</div><div className="stat-value small">{docs ?? 0}</div><div className="stat-note">PO, drawing, MTC, sertifikat</div></Link>
       <Link href={`/projects/${p.id}/report`} className="stat module"><BrainCircuit size={18}/><div className="module-title">Laporan AI</div><div className="stat-value small">{report ? (report.status === "final" ? "Final" : "Draft") : "—"}</div><div className="stat-note">{report ? "Edit, download Word, atau cetak PDF" : "Belum dibuat · generate dengan AI"}</div></Link>
     </div></section>
+    <div style={{height:18}}/>
+    <section className="panel claude-export"><div className="panel-head"><div><div className="panel-title">Buat Laporan di Claude</div>
+      <p className="muted claude-export-sub">Kumpulkan semua foto, dokumen, dan data project jadi satu ZIP. Upload ZIP itu ke chat Claude, lalu ketik <b>&quot;buatin project report&quot;</b>. Skill Kei Hai Project Report akan membuat Word + PDF format resmi.</p></div></div>
+      <ExportClaudeButton projectId={p.id}/>
+    </section>
   </div></AppShell>;
 }

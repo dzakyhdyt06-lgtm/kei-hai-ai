@@ -368,3 +368,12 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 @media (hover:none){
   .nav-link:hover,.stat:hover,.photo-card:hover,.doc-row:hover,.table tbody tr:hover{transform:none}
 }
+
+/* Export untuk Claude */
+.claude-export-sub{font-size:12.5px;line-height:1.6;margin:6px 0 0;max-width:640px}
+.export-claude{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.export-claude .btn[disabled]{opacity:.75;cursor:progress}
+.export-ready{border-radius:20px;align-items:flex-start;margin:0}
+.export-ready>svg{flex:none;margin-top:2px}
+.export-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.alert.error{background:var(--error);color:var(--error-ink)}
