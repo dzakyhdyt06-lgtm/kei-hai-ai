@@ -45,6 +45,8 @@ npm run dev
 Buka http://localhost:3000.
 
 ## 5. Deploy (Vercel)
+Project ini sudah terhubung ke Vercel: setiap push ke branch `main` di GitHub otomatis di-deploy ulang.
+
 1. Upload project ke GitHub (file `.env.local` jangan ikut, sudah ada di `.gitignore`).
 2. Di https://vercel.com → **Add New Project** → pilih repo.
 3. Isi Environment Variables yang sama dengan `.env.local` (`NEXT_PUBLIC_SITE_URL` diisi alamat Vercel Anda).
