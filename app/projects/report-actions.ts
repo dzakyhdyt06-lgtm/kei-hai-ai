@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { UUID_RE } from "@/lib/labels";
-import { generateReport } from "@/lib/report/generate";
+import { generateReport, type AiProvider } from "@/lib/report/generate";
 import { findPlaceholders } from "@/lib/report/markup";
 import { blankSections, normalizeSections } from "@/lib/report/sections";
 import type { ProjectDocument, ProjectPhoto, ProjectWithType } from "@/lib/types";
@@ -32,7 +32,9 @@ export async function generateReportAction(formData: FormData) {
 
   let result;
   try {
+    const provider = String(formData.get("provider") || "") as AiProvider;
     result = await generateReport({
+      provider: provider === "gemini" || provider === "claude" ? provider : undefined,
       supabase,
       project: project as unknown as ProjectWithType,
       photos: (photos ?? []) as ProjectPhoto[],

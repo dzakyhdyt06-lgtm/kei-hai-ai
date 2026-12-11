@@ -11,9 +11,21 @@ const MAX_PDF_BYTES = 15 * 1024 * 1024;
 // Dokumen yang paling berguna dibaca langsung oleh AI, urut prioritas.
 const PDF_PRIORITY = ["po", "quotation", "inspection", "drawing", "mtc", "personnel", "kemnaker", "calculation", "calibration", "other"];
 
-export function aiConfigured(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
+export type AiProvider = "claude" | "gemini";
+export const DEFAULT_GEMINI_MODEL = "gemini-flash-latest";
+
+export function availableProviders(): AiProvider[] {
+  const out: AiProvider[] = [];
+  if (process.env.ANTHROPIC_API_KEY) out.push("claude");
+  if (process.env.GEMINI_API_KEY) out.push("gemini");
+  return out;
 }
+
+export function aiConfigured(): boolean {
+  return availableProviders().length > 0;
+}
+
+export const PROVIDER_LABEL: Record<AiProvider, string> = { claude: "Claude", gemini: "Gemini (gratis)" };
 
 const SYSTEM = `You write customer-ready Project Completion Reports for PT. Kei Hai Liffoku Engineering (Keihai), an Indonesian fabrication, forklift and field-service company.
 
@@ -96,6 +108,7 @@ export type GeneratedReport = {
 };
 
 type Input = {
+  provider?: AiProvider;
   supabase: SupabaseClient;
   project: ProjectWithType;
   photos: ProjectPhoto[];
@@ -104,17 +117,47 @@ type Input = {
 
 const day = (d: string | null) => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }) : null;
 
-export async function generateReport({ supabase, project, photos, documents }: Input): Promise<GeneratedReport> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error("ANTHROPIC_API_KEY belum diatur di environment.");
-  const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
-  const client = new Anthropic({ apiKey });
+type RawOutput = {
+  sections?: { id: string; body: string }[];
+  reporting_period?: string | null;
+  placeholders?: string[];
+  notes_for_user?: string[];
+  photo_captions?: GeneratedReport["captions"];
+};
 
-  const reportPhotos = photos.filter(p => p.include_in_report && p.category !== "other").slice(0, MAX_PHOTOS);
+// Bagian pesan yang netral terhadap penyedia AI.
+type Part =
+  | { kind: "text"; text: string }
+  | { kind: "file"; url: string; mime: string };
+
+export async function generateReport(input: Input): Promise<GeneratedReport> {
+  const providers = availableProviders();
+  const provider = input.provider && providers.includes(input.provider) ? input.provider : providers[0];
+  if (!provider) throw new Error("Belum ada kunci AI. Isi GEMINI_API_KEY (gratis) atau ANTHROPIC_API_KEY di environment.");
+  // Gemini mengirim file sebagai base64 dalam satu request (maks. ±20 MB), jadi batasnya lebih kecil.
+  const limits = provider === "gemini"
+    ? { photos: 12, pdfs: 4, pdfBytes: 4 * 1024 * 1024 }
+    : { photos: MAX_PHOTOS, pdfs: MAX_PDFS, pdfBytes: MAX_PDF_BYTES };
+  const { parts, photos } = await buildParts(input, limits);
+  const { out, model } = provider === "gemini" ? await runGemini(parts) : await runClaude(parts);
+
+  const known = new Set(photos.map(p => p.id));
+  return {
+    sections: normalizeSections(out.sections),
+    reportingPeriod: out.reporting_period ?? null,
+    placeholders: Array.isArray(out.placeholders) ? out.placeholders.slice(0, 50) : [],
+    notes: Array.isArray(out.notes_for_user) ? out.notes_for_user.slice(0, 20) : [],
+    captions: (out.photo_captions ?? []).filter(c => c && known.has(c.photo_id)),
+    model,
+  };
+}
+
+async function buildParts({ supabase, project, photos, documents }: Input, limits: { photos: number; pdfs: number; pdfBytes: number }) {
+  const reportPhotos = photos.filter(p => p.include_in_report && p.category !== "other").slice(0, limits.photos);
   const pdfs = documents
-    .filter(d => (d.mime_type === "application/pdf" || /\.pdf$/i.test(d.file_name)) && (d.size_bytes ?? 0) <= MAX_PDF_BYTES)
+    .filter(d => (d.mime_type === "application/pdf" || /\.pdf$/i.test(d.file_name)) && (d.size_bytes ?? 0) <= limits.pdfBytes)
     .sort((a, b) => PDF_PRIORITY.indexOf(a.doc_type) - PDF_PRIORITY.indexOf(b.doc_type))
-    .slice(0, MAX_PDFS);
+    .slice(0, limits.pdfs);
   const docImages = documents.filter(d => /^image\/(jpeg|png|webp|gif)$/.test(d.mime_type ?? "")).slice(0, 4);
 
   const sign = async (paths: string[]) => {
@@ -148,21 +191,31 @@ export async function generateReport({ supabase, project, photos, documents }: I
     shown_below: reportPhotos.includes(p), included_in_report: p.include_in_report,
   }));
 
-  const content: Anthropic.ContentBlockParam[] = [
-    { type: "text", text: `PROJECT DATA (entered by the user):\n${JSON.stringify(projectData, null, 2)}\n\nDOCUMENT REGISTER:\n${JSON.stringify(documentRegister, null, 2)}\n\nPHOTO LIST:\n${JSON.stringify(photoList, null, 2)}` },
+  const parts: Part[] = [
+    { kind: "text", text: `PROJECT DATA (entered by the user):\n${JSON.stringify(projectData, null, 2)}\n\nDOCUMENT REGISTER:\n${JSON.stringify(documentRegister, null, 2)}\n\nPHOTO LIST:\n${JSON.stringify(photoList, null, 2)}` },
   ];
   for (const d of pdfs) {
     const url = urls.get(d.storage_path);
-    if (url) content.push({ type: "text", text: `Document: ${documentTypeLabel(d.doc_type)} — "${d.title}"${d.reference_no ? ` (ref ${d.reference_no})` : ""}` }, { type: "document", source: { type: "url", url } });
+    if (url) parts.push({ kind: "text", text: `Document: ${documentTypeLabel(d.doc_type)} — "${d.title}"${d.reference_no ? ` (ref ${d.reference_no})` : ""}` }, { kind: "file", url, mime: "application/pdf" });
   }
   for (const d of docImages) {
     const url = urls.get(d.storage_path);
-    if (url) content.push({ type: "text", text: `Document image: ${documentTypeLabel(d.doc_type)} — "${d.title}"` }, { type: "image", source: { type: "url", url } });
+    if (url) parts.push({ kind: "text", text: `Document image: ${documentTypeLabel(d.doc_type)} — "${d.title}"` }, { kind: "file", url, mime: d.mime_type || "image/jpeg" });
   }
   for (const p of reportPhotos) {
     const url = urls.get(p.storage_path);
-    if (url) content.push({ type: "text", text: `Photo photo_id=${p.id} · category: ${photoCategoryLabel(p.category)} · taken: ${day(p.taken_at) ?? "unknown"}` }, { type: "image", source: { type: "url", url } });
+    if (url) parts.push({ kind: "text", text: `Photo photo_id=${p.id} · category: ${photoCategoryLabel(p.category)} · taken: ${day(p.taken_at) ?? "unknown"}` }, { kind: "file", url, mime: "image/jpeg" });
   }
+  return { parts, photos };
+}
+
+async function runClaude(parts: Part[]): Promise<{ out: RawOutput; model: string }> {
+  const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
+  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+  const content: Anthropic.ContentBlockParam[] = parts.map(p =>
+    p.kind === "text" ? { type: "text", text: p.text }
+      : p.mime === "application/pdf" ? { type: "document", source: { type: "url", url: p.url } }
+      : { type: "image", source: { type: "url", url: p.url } });
   content.push({ type: "text", text: "Write all ten sections now with the write_report tool. Use only the facts above." });
 
   const response = await client.messages.create({
@@ -173,25 +226,53 @@ export async function generateReport({ supabase, project, photos, documents }: I
     tool_choice: { type: "tool", name: TOOL.name },
     messages: [{ role: "user", content }],
   });
-
+  if (response.stop_reason === "max_tokens") throw new Error("Laporan terlalu panjang untuk sekali generate. Kurangi jumlah foto/dokumen lalu coba lagi.");
   const block = response.content.find(b => b.type === "tool_use");
   if (!block || block.type !== "tool_use") throw new Error("AI tidak mengembalikan laporan. Coba lagi.");
-  const out = block.input as {
-    sections?: { id: string; body: string }[];
-    reporting_period?: string | null;
-    placeholders?: string[];
-    notes_for_user?: string[];
-    photo_captions?: GeneratedReport["captions"];
-  };
-  if (response.stop_reason === "max_tokens") throw new Error("Laporan terlalu panjang untuk sekali generate. Kurangi jumlah foto/dokumen lalu coba lagi.");
+  return { out: block.input as RawOutput, model };
+}
 
-  const known = new Set(photos.map(p => p.id));
-  return {
-    sections: normalizeSections(out.sections),
-    reportingPeriod: out.reporting_period ?? null,
-    placeholders: Array.isArray(out.placeholders) ? out.placeholders.slice(0, 50) : [],
-    notes: Array.isArray(out.notes_for_user) ? out.notes_for_user.slice(0, 20) : [],
-    captions: (out.photo_captions ?? []).filter(c => known.has(c.photo_id)),
-    model,
-  };
+async function runGemini(parts: Part[]): Promise<{ out: RawOutput; model: string }> {
+  const model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+  const geminiParts: Record<string, unknown>[] = [];
+  let total = 0;
+  for (const p of parts) {
+    if (p.kind === "text") { geminiParts.push({ text: p.text }); continue; }
+    const res = await fetch(p.url);
+    if (!res.ok) continue;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (total + buf.length > 14 * 1024 * 1024) break; // jaga batas ukuran request Gemini
+    total += buf.length;
+    geminiParts.push({ inline_data: { mime_type: p.mime, data: buf.toString("base64") } });
+  }
+  geminiParts.push({ text: `Write all ten sections now. Use only the facts above. Reply with ONE JSON object only, matching this JSON Schema:\n${JSON.stringify(TOOL.input_schema)}` });
+
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: "user", parts: geminiParts }],
+      generationConfig: { responseMimeType: "application/json", maxOutputTokens: 32768 },
+    }),
+  });
+  const json = await res.json().catch(() => null) as {
+    candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
+    error?: { message?: string; status?: string };
+  } | null;
+  if (!res.ok) {
+    const msg = json?.error?.message ?? `HTTP ${res.status}`;
+    if (res.status === 429) throw new Error("Kuota gratis Gemini sedang habis. Tunggu sebentar lalu coba lagi.");
+    throw new Error(`Gemini: ${msg}`);
+  }
+  const cand = json?.candidates?.[0];
+  if (cand?.finishReason === "MAX_TOKENS") throw new Error("Laporan terlalu panjang untuk sekali generate. Kurangi jumlah foto/dokumen lalu coba lagi.");
+  const text = (cand?.content?.parts ?? []).filter(x => !x.thought).map(x => x.text ?? "").join("").trim();
+  const start = text.indexOf("{"), end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("Gemini tidak mengembalikan laporan. Coba lagi.");
+  try {
+    return { out: JSON.parse(text.slice(start, end + 1)) as RawOutput, model };
+  } catch {
+    throw new Error("Jawaban Gemini tidak terbaca. Coba lagi.");
+  }
 }

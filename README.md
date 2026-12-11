@@ -28,7 +28,10 @@ Aplikasi PWA pribadi untuk mengelola project PT. Kei Hai Liffoku Engineering: do
 
 ## 2. API key AI (untuk Laporan AI)
 1. Buat API key di https://console.anthropic.com (perlu saldo/billing).
-2. Isi `ANTHROPIC_API_KEY` di `.env.local`. Model default `claude-sonnet-5-5`; bisa diganti lewat `ANTHROPIC_MODEL`.
+2. Isi kunci AI (salah satu atau dua-duanya):
+   - `GEMINI_API_KEY` — gratis dari https://aistudio.google.com/apikey. Model default `gemini-flash-latest`, bisa diganti lewat `GEMINI_MODEL`.
+   - `ANTHROPIC_API_KEY` — berbayar. Model default `claude-sonnet-5-5`, bisa diganti lewat `ANTHROPIC_MODEL`.
+   Kalau dua-duanya diisi, halaman Laporan menampilkan tombol untuk masing-masing.
 Tanpa key ini aplikasi tetap jalan; laporan bisa dibuat dari template kosong dan diisi manual.
 
 ## 3. Konfigurasi lokal
@@ -68,6 +71,6 @@ Fitur kamera dan GPS butuh HTTPS (setelah deploy) atau `localhost`.
 - `public/` ikon PWA, logo Keihai, service worker
 
 ## Keamanan
-- Jangan memasukkan service-role key atau `ANTHROPIC_API_KEY` ke variabel `NEXT_PUBLIC_`.
+- Jangan memasukkan service-role key atau `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` ke variabel `NEXT_PUBLIC_`.
 - Semua tabel memakai RLS; file disimpan di bucket privat `project-files/<user_id>/...` dan hanya bisa dibuka lewat link bertanda tangan (berlaku 1 jam).
 - Laporan AI wajib diperiksa manusia sebelum dikirim ke customer.
