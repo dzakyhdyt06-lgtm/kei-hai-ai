@@ -36,7 +36,8 @@ export async function requestPasswordReset(formData: FormData) {
   const email = String(formData.get("email") || "").trim();
   if (!email) redirect(`/forgot-password?error=${encodeURIComponent("Email wajib diisi.")}`);
   const supabase = await createClient();
-  const redirectTo = `${await siteOrigin()}/auth/callback?next=/reset-password`;
+  // Tanpa query string supaya cocok persis dengan Redirect URLs di Supabase.
+  const redirectTo = `${await siteOrigin()}/auth/callback`;
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
   // Hanya error teknis (mis. terlalu sering) yang ditampilkan; email yang tidak terdaftar tidak dibocorkan.
   if (error && error.status === 429) {
