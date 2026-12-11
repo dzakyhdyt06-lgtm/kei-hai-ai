@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createPlainClient } from "@supabase/supabase-js";
 
 const MIN_PASSWORD = 8;
 
@@ -35,9 +36,12 @@ async function siteOrigin(): Promise<string> {
 export async function requestPasswordReset(formData: FormData) {
   const email = String(formData.get("email") || "").trim();
   if (!email) redirect(`/forgot-password?error=${encodeURIComponent("Email wajib diisi.")}`);
-  const supabase = await createClient();
-  // Tanpa query string supaya cocok persis dengan Redirect URLs di Supabase.
-  const redirectTo = `${await siteOrigin()}/auth/callback`;
+  // Alur implicit: link di email langsung membawa sesi (#access_token), jadi tidak
+  // bergantung pada cookie di browser yang meminta reset (beda dengan PKCE).
+  const supabase = createPlainClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const redirectTo = `${await siteOrigin()}/auth/confirm`;
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
   // Hanya error teknis (mis. terlalu sering) yang ditampilkan; email yang tidak terdaftar tidak dibocorkan.
   if (error && error.status === 429) {

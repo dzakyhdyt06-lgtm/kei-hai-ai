@@ -24,7 +24,7 @@ export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // Halaman yang boleh dibuka tanpa login. /auth/callback menerima link dari email Supabase.
   const isAuthRoute = path === "/login" || path === "/forgot-password";
-  const isPublic = isAuthRoute || path === "/" || path.startsWith("/auth/callback");
+  const isPublic = isAuthRoute || path === "/" || path.startsWith("/auth/callback") || path === "/auth/confirm";
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
