@@ -377,3 +377,28 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 .export-ready>svg{flex:none;margin-top:2px}
 .export-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .alert.error{background:var(--error);color:var(--error-ink)}
+
+/* Layar PIN */
+.unlock-wrap{min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--canvas);padding:20px}
+.unlock-card{width:min(360px,100%);background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e3);padding:32px 26px 22px;text-align:center}
+.unlock-mark{margin:0 auto 18px}
+.unlock-hello{font-weight:800;font-size:28px;letter-spacing:-.7px;margin:6px 0 4px}
+.unlock-ask{color:var(--muted);font-size:13.5px;margin:0 0 22px}
+.pin-dots{display:flex;justify-content:center;gap:14px;margin-bottom:12px}
+.pin-dots span{width:14px;height:14px;border-radius:50%;border:2px solid #B9BBBF;transition:background .15s,border-color .15s,transform .2s cubic-bezier(.34,1.56,.64,1)}
+.pin-dots span.on{background:var(--focus);border-color:var(--focus);transform:scale(1.12)}
+.pin-dots.shake{animation:pinshake .4s}
+@keyframes pinshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pin-msg{min-height:20px;font-size:12px;color:var(--muted);margin-bottom:14px;display:flex;justify-content:center;align-items:center}
+.pin-keys{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center}
+.pin-key{width:72px;height:72px;border-radius:50%;border:0;background:var(--canvas);box-shadow:var(--btn-shadow);font:600 24px/1 inherit;color:inherit;cursor:pointer;display:grid;place-items:center;transition:transform .15s cubic-bezier(.34,1.56,.64,1),background .15s}
+.pin-key:hover{background:color-mix(in srgb,var(--primary) 35%,var(--canvas))}
+.pin-key:active{transform:scale(.92);background:var(--primary)}
+.pin-key:disabled{opacity:.6;cursor:progress}
+.pin-del{background:transparent;box-shadow:none}
+.pin-forgot{margin-top:18px;background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.pin-dots.shake{animation:none}.pin-key,.pin-dots span{transition:none}}
+.pin-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pin-form .field.full{grid-column:1/-1}
+.pin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pin-banner{text-decoration:none}
+@media(hover:none){.pin-key:hover{background:var(--canvas)}}

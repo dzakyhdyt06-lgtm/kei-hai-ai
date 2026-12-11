@@ -34,7 +34,29 @@ export async function middleware(request: NextRequest) {
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
+    url.search = "";
     return NextResponse.redirect(url);
+  }
+
+  // Kunci PIN: sudah login tapi sesi ini belum dibuka dengan PIN -> ke /unlock.
+  if (user && !isPublic) {
+    const isUnlockPage = path === "/unlock";
+    const { data, error } = await supabase.rpc("pin_status");
+    const status = (error ? null : data) as { has_pin?: boolean; unlocked?: boolean } | null;
+    const locked = Boolean(status?.has_pin && !status.unlocked);
+    if (locked && !isUnlockPage) {
+      if (path.startsWith("/api/")) return NextResponse.json({ error: "Aplikasi terkunci. Masukkan PIN dulu." }, { status: 401 });
+      const url = request.nextUrl.clone();
+      url.pathname = "/unlock";
+      url.search = request.method === "GET" && path !== "/" ? `?next=${encodeURIComponent(path + request.nextUrl.search)}` : "";
+      return NextResponse.redirect(url, 303);
+    }
+    if (!locked && isUnlockPage && status?.has_pin) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/dashboard";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
   }
   return response;
 }

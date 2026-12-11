@@ -64,7 +64,6 @@ async function listAll(supabase, prefix = "") {
   }
 }
 
-const safeName = (s) => String(s || "").replace(/[<>:"/\\|?*\x00-\x1f]/g, "").replace(/\s+/g, " ").trim().slice(0, 80) || "tanpa-nama";
 
 async function main() {
   const cfg = readConfig();
