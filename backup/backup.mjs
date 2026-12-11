@@ -25,7 +25,8 @@ function readConfig() {
   }
   if (!cfg.SUPABASE_URL) throw new Error("SUPABASE_URL belum diisi di backup-config.txt");
   if (!cfg.SUPABASE_SECRET_KEY || cfg.SUPABASE_SECRET_KEY.includes("TEMPEL")) throw new Error("SUPABASE_SECRET_KEY belum diisi di backup-config.txt");
-  cfg.BACKUP_DIR ||= path.join(process.env.USERPROFILE || here, "Documents", "Backup KEI HAI");
+  // Default di luar OneDrive supaya backup tidak ikut tersinkron ke cloud.
+  cfg.BACKUP_DIR ||= process.platform === "win32" ? "C:\\Backup KEI HAI" : path.join(here, "Backup KEI HAI");
   return cfg;
 }
 

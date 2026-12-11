@@ -5,5 +5,5 @@ SUPABASE_URL=https://ygqlndorzdbfqcgkxeip.supabase.co
 # Ambil di Supabase > Project Settings > API Keys > Secret keys (diawali sb_secret_...)
 SUPABASE_SECRET_KEY=TEMPEL_SECRET_KEY_DI_SINI
 
-# Folder tujuan backup. Kosongkan untuk memakai Documents\Backup KEI HAI
+# Folder tujuan backup. Kosongkan untuk memakai C:\Backup KEI HAI
 BACKUP_DIR=
