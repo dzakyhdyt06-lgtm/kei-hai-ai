@@ -125,3 +125,7 @@ using (bucket_id = 'project-files' and (storage.foldername(name))[1] = auth.uid(
 -- Izin tabel untuk user yang login (RLS tetap membatasi ke data milik sendiri).
 grant select, insert, update, delete on public.project_photos, public.project_documents, public.project_reports to authenticated;
 grant execute on function public.owns_project(uuid) to authenticated;
+
+-- Izin baca untuk script backup lokal (backup/backup.mjs memakai kunci secret / service_role)
+grant usage on schema public to service_role;
+grant select on public.project_types, public.projects, public.project_photos, public.project_documents, public.project_reports to service_role;
