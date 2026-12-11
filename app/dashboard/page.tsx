@@ -1,23 +1,27 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FolderKanban, Clock3, FileText, CheckCircle2, Plus, ArrowUpRight } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { statusLabel, statusPillClass } from "@/lib/status";
 import type { ProjectListItem } from "@/lib/types";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) redirect("/login");
-  const { data: projects } = await supabase.from("projects").select("id,name,customer_name,status,created_at,project_types(name,code)").order("created_at",{ascending:false}).limit(8);
+  // Semua query jalan bersamaan, bukan satu per satu.
+  const head = { count: "exact" as const, head: true };
+  const [{ data: projects }, { count: total }, { count: active }, { count: review }, { count: completed }, { data: pinData }] = await Promise.all([
+    supabase.from("projects").select("id,name,customer_name,status,created_at,project_types(name,code)").order("created_at",{ascending:false}).limit(8),
+    supabase.from("projects").select("*",head),
+    supabase.from("projects").select("*",head).eq("status","in_progress"),
+    supabase.from("projects").select("*",head).eq("status","awaiting_review"),
+    supabase.from("projects").select("*",head).eq("status","completed"),
+    supabase.rpc("pin_status"),
+  ]);
   // Tanpa tipe hasil generate, Supabase menganggap relasi sebagai array; saat runtime berupa objek.
   const all = (projects ?? []) as unknown as ProjectListItem[];
-  const { count: total } = await supabase.from("projects").select("*",{count:"exact",head:true});
-  const { count: active } = await supabase.from("projects").select("*",{count:"exact",head:true}).eq("status","in_progress");
-  const { count: review } = await supabase.from("projects").select("*",{count:"exact",head:true}).eq("status","awaiting_review");
-  const { count: completed } = await supabase.from("projects").select("*",{count:"exact",head:true}).eq("status","completed");
-  const { data: pinData } = await supabase.rpc("pin_status");
   const pin = (pinData ?? {}) as { has_pin?: boolean; display_name?: string | null };
   const stats = [
     {label:"Total Project",value:total||0,note:"Seluruh project",icon:FolderKanban},

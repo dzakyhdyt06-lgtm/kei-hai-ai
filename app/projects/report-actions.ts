@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { UUID_RE } from "@/lib/labels";
 import { generateReport } from "@/lib/report/generate";
 import { findPlaceholders } from "@/lib/report/markup";
@@ -13,7 +13,7 @@ async function context(formData: FormData) {
   const projectId = String(formData.get("project_id") || "");
   if (!UUID_RE.test(projectId)) redirect("/projects");
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) redirect("/login");
   return { supabase, user, projectId, back: `/projects/${projectId}/report` };
 }

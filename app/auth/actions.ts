@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 
 const MIN_PASSWORD = 8;
@@ -60,7 +60,7 @@ export async function updatePassword(formData: FormData) {
   }
   if (password !== confirm) redirect(`/reset-password?error=${encodeURIComponent("Konfirmasi password tidak sama.")}`);
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) redirect(`/forgot-password?error=${encodeURIComponent("Sesi reset sudah habis. Minta link baru.")}`);
   const { error } = await supabase.auth.updateUser({ password });
   if (error) redirect(`/reset-password?error=${encodeURIComponent(error.message)}`);

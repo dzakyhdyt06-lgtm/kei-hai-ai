@@ -24,3 +24,14 @@ export async function createClient() {
     }
   );
 }
+
+export type AuthUser = { id: string; email?: string };
+
+// Identitas user dari token login. Dengan JWT signing key asimetris (proyek Supabase baru)
+// token diverifikasi lokal tanpa bolak-balik ke server Auth, jadi jauh lebih cepat dari getUser().
+export async function getAuthUser(supabase: Awaited<ReturnType<typeof createClient>>): Promise<AuthUser | null> {
+  const { data, error } = await supabase.auth.getClaims();
+  const c = data?.claims;
+  if (error || !c?.sub) return null;
+  return { id: c.sub, email: typeof c.email === "string" ? c.email : undefined };
+}

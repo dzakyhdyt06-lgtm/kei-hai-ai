@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { ReportBody } from "@/components/report-body";
 import { PrintButton } from "@/components/print-button";
 import { COMPANY, loadReportBundle, reportDateLabel } from "@/lib/report/bundle";
@@ -11,7 +11,7 @@ export default async function PrintReportPage({ params }: { params: Promise<{ id
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) redirect("/login");
   const bundle = await loadReportBundle(supabase, id);
   if (!bundle) redirect(`/projects/${id}/report`);

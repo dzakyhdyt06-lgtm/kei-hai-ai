@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { PinPad } from "@/components/pin-pad";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ function greeting() {
 export default async function UnlockPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) redirect("/login");
   const { data } = await supabase.rpc("pin_status");
   const status = (data ?? {}) as { has_pin?: boolean; display_name?: string | null; pin_length?: number };

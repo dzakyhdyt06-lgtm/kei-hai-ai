@@ -20,7 +20,10 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  // getClaims memverifikasi token secara lokal (kunci asimetris) dan me-refresh sesi bila perlu,
+  // tanpa bolak-balik ke server Auth di setiap halaman.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null;
   const path = request.nextUrl.pathname;
   // Halaman yang boleh dibuka tanpa login. /auth/callback menerima link dari email Supabase.
   const isAuthRoute = path === "/login" || path === "/forgot-password";

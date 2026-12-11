@@ -2,12 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { updatePassword } from "@/app/auth/actions";
 import { AuthLayout } from "@/components/auth-layout";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 
 export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ error?: string; done?: string }> }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) redirect(`/forgot-password?error=${encodeURIComponent("Sesi reset sudah habis. Minta link baru.")}`);
 
   return (

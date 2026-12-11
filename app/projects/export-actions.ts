@@ -1,6 +1,6 @@
 'use server';
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { STORAGE_BUCKET, UUID_RE, documentTypeLabel, photoCategoryLabel } from "@/lib/labels";
 import type { ProjectDocument, ProjectPhoto, ProjectReport, ProjectWithType } from "@/lib/types";
 
@@ -32,7 +32,7 @@ const jkt = (v: string | null) =>
 export async function getExportManifest(projectId: string): Promise<ExportManifest> {
   if (!UUID_RE.test(projectId)) throw new Error("ID project tidak valid");
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) throw new Error("Sesi habis, silakan login ulang");
 
   const [{ data: proj }, { data: photos }, { data: docs }, { data: report }] = await Promise.all([

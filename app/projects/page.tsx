@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Plus, FolderKanban, Search } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { PROJECT_STATUSES, isProjectStatus, statusLabel, statusPillClass } from "@/lib/status";
 import type { ProjectListItem, ProjectType } from "@/lib/types";
@@ -16,7 +16,7 @@ function cleanSearch(value: string): string {
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<Filters> }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const {data:{user}} = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if(!user) redirect("/login");
 
   const q = cleanSearch(params.q ?? "");

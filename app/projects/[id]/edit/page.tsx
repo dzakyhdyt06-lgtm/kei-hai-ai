@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { updateProject } from "@/app/projects/actions";
 import { AppShell } from "@/components/app-shell";
 import { ProjectFormFields } from "@/components/project-form-fields";
@@ -11,7 +11,7 @@ export default async function EditProjectPage({params, searchParams}:{params:Pro
   const {id}=await params;
   const {error:formError}=await searchParams;
   const supabase=await createClient();
-  const {data:{user}}=await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if(!user) redirect("/login");
   const {data,error} = await supabase.from("projects").select("*,project_types(name)").eq("id",id).maybeSingle();
   if(error||!data) notFound();

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { isProjectStatus } from "@/lib/status";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -65,7 +65,7 @@ function toRow(fields: ReturnType<typeof readProjectFields>, typeId: string) {
 
 export async function createProject(formData: FormData) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) redirect("/login");
   const fields = readProjectFields(formData);
   const invalid = validateFields(fields);
@@ -85,7 +85,7 @@ export async function createProject(formData: FormData) {
 
 export async function updateProject(formData: FormData) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) redirect("/login");
   const id = String(formData.get("project_id") || "");
   if (!UUID_RE.test(id)) redirect("/projects");
@@ -112,7 +112,7 @@ export async function updateProject(formData: FormData) {
 
 export async function updateProjectStatus(formData: FormData) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) redirect("/login");
   const id = String(formData.get("project_id") || "");
   const status = String(formData.get("status") || "");
