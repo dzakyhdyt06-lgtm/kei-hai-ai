@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { isProjectStatus } from "@/lib/status";
+import { STORAGE_BUCKET } from "@/lib/labels";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -124,4 +125,32 @@ export async function updateProjectStatus(formData: FormData) {
   revalidatePath(`/projects/${id}`);
   revalidatePath("/projects");
   revalidatePath("/dashboard");
+}
+
+// Hapus project beserta semua foto, dokumen, dan laporannya (cascade di database).
+// File di Storage dihapus dulu supaya tidak tertinggal.
+export async function deleteProject(formData: FormData) {
+  const supabase = await createClient();
+  const user = await getAuthUser(supabase);
+  if (!user) redirect("/login");
+  const id = String(formData.get("project_id") || "");
+  if (!UUID_RE.test(id)) throw new Error("ID project tidak valid");
+
+  const [photos, docs] = await Promise.all([
+    supabase.from("project_photos").select("storage_path").eq("project_id", id),
+    supabase.from("project_documents").select("storage_path").eq("project_id", id),
+  ]);
+  const paths = [...(photos.data ?? []), ...(docs.data ?? [])]
+    .map(r => r.storage_path as string | null)
+    .filter((p): p is string => !!p);
+  for (let i = 0; i < paths.length; i += 100) {
+    await supabase.storage.from(STORAGE_BUCKET).remove(paths.slice(i, i + 100));
+  }
+
+  const { data, error } = await supabase.from("projects").delete().eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Project tidak ditemukan atau Anda tidak punya akses.");
+  revalidatePath("/projects");
+  revalidatePath("/dashboard");
+  redirect("/projects");
 }

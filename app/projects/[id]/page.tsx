@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Camera, FileText, BrainCircuit, Pencil, MapPin } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { ProjectHeader, ProjectTabs } from "@/components/project-tabs";
-import { SubmitButton } from "@/components/confirm-button";
+import { SubmitButton, ConfirmButton } from "@/components/confirm-button";
 import { ExportClaudeButton } from "@/components/export-claude-button";
-import { updateProjectStatus } from "@/app/projects/actions";
+import { updateProjectStatus, deleteProject } from "@/app/projects/actions";
 import { loadProject } from "@/lib/projects";
 import { PROJECT_STATUSES, statusLabel, statusPillClass } from "@/lib/status";
 
@@ -40,6 +40,7 @@ export default async function ProjectDetailPage({params, searchParams}:{params:P
         <div className="detail-item"><small>Terakhir Diperbarui</small><strong>{new Date(p.updated_at).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"})}</strong></div>
       </div><div style={{marginTop:22}}><div className="detail-item"><small>Deskripsi</small><strong>{p.description||"Belum ada deskripsi."}</strong></div></div></section>
       <section className="panel"><div className="panel-title" style={{marginBottom:16}}>Status Project</div><form action={updateProjectStatus}><input type="hidden" name="project_id" value={p.id}/><div className="field"><label htmlFor="status">UBAH STATUS</label><select id="status" name="status" defaultValue={p.status}>{PROJECT_STATUSES.map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></div><div style={{marginTop:12}}><SubmitButton className="btn full-btn">Simpan Status</SubmitButton></div></form></section>
+      <section className="panel"><div className="panel-title" style={{marginBottom:8}}>Hapus Project</div><p style={{margin:"0 0 12px",fontSize:13,opacity:.75}}>Menghapus project ini beserta semua foto, dokumen, dan laporannya secara permanen. Tidak bisa dibatalkan.</p><form action={deleteProject}><input type="hidden" name="project_id" value={p.id}/><ConfirmButton message={`Hapus project "${p.name ?? "ini"}" beserta SEMUA foto, dokumen, dan laporannya secara permanen?`} className="btn danger full-btn">Hapus Project</ConfirmButton></form></section>
     </div>
     <div style={{height:18}}/>
     <section className="panel"><div className="panel-head"><div className="panel-title">Modul Project</div></div><div className="module-grid">
