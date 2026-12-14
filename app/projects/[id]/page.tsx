@@ -52,6 +52,8 @@ export default async function ProjectDetailPage({params, searchParams}:{params:P
     <section className="panel claude-export"><div className="panel-head"><div><div className="panel-title">Buat Laporan di Claude</div>
       <p className="muted claude-export-sub">Kumpulkan semua foto, dokumen, dan data project jadi satu ZIP. Upload ZIP itu ke chat Claude, lalu ketik <b>&quot;buatin project report&quot;</b>. Skill Kei Hai Project Report akan membuat Word + PDF format resmi.</p></div></div>
       <ExportClaudeButton projectId={p.id}/>
+      <a className="btn full-btn" style={{marginTop:10,display:"block",textAlign:"center"}} href={`https://claude.ai/new?q=${encodeURIComponent(`Pakai skill keihai-project-report untuk membuat Project Completion Report project "${p.name}". Saya akan upload file ZIP project-nya di chat ini. Baca 00_BACA-DULU.txt di dalamnya.`)}`} target="_blank" rel="noopener noreferrer">2. Buka Claude (pesan sudah terisi)</a>
+      <p className="muted" style={{fontSize:12,marginTop:6}}>Urutan: tekan tombol ZIP dulu, lalu tombol di atas, lalu lampirkan ZIP-nya di chat Claude dan kirim.</p>
     </section>
   </div></AppShell>;
 }
