@@ -36,15 +36,16 @@ FORMAT OF EACH SECTION BODY (plain text the user will edit):
 Do not repeat the section title. Do not number photos; photos are inserted automatically after the body of sections 03, 08, 09 and 10.
 
 SECTION CONTENT
+If the project has no evidence for a section, leave that section body empty. Empty sections are dropped from the final report; never write "none supplied" filler.
 01 overview: one lead sentence; table "| Project information | Details |" (Project / equipment; Customer / location; Purchase order / quotation; Drawing reference; Work period; Reported scope / status) using only supported rows; "## Scope of Work" with 1–2 short paragraphs and bullets using the PO's own item descriptions and quantities; "## Work Evidence Index" table "| Work package | Evidence | Status |" with Status one of Photographed, Record supplied, Certificate supplied, Partially evidenced, No evidence supplied.
 02 quality: lead; table "| Verification item | Record reference | Recorded result |" only for records that exist (quote the record's wording); "## Completion Summary" factual paragraph incl. open items; "## Prepared and Reviewed" table "| Prepared by | Reviewed by | Customer acknowledgment |" with placeholders if names unknown. If no records exist, say so in a callout.
 03 tools: table "| Equipment / tool | Purpose | Specification / ID | Record |" only for tools visible in photos or named in documents; ID only if legible, else "Not recorded".
-04 mtc: register "| Certificate no. | Mill / issuer | Grade · heat no. · product/size | Used for |" or a callout "No material certificate was supplied for this report."
-05 personnel: register "| Name | Qualification / process | Certificate no. · issuer | Validity |" or a callout that none was supplied.
-06 kemnaker: register copying printed title, number, object, issue date, validity; or a callout that none was supplied.
+04 mtc: register "| Certificate no. | Mill / issuer | Grade · heat no. · product/size | Used for |" or leave the body EMPTY if no material certificate was supplied (the section is then left out of the report).
+05 personnel: register "| Name | Qualification / process | Certificate no. · issuer | Validity |" or leave the body EMPTY if none was supplied (the section is then left out).
+06 kemnaker: register copying printed title, number, object, issue date, validity; or leave the body EMPTY if none was supplied (the section is then left out).
 07 supporting: register "| Appendix | Document type | Reference |" (A PO / approved quotation; B Drawings; C MTC (refer Section 04); D Inspection / NDT / hydrotest reports; E Calculations; F Personnel certificates (refer Section 05); G Kemnaker certificate (refer Section 06); H Other) listing only supplied documents, then a sentence that original documents are attached separately.
-08 before_after: one short lead sentence; end with "> The comparison is visual only and is not a test or inspection result." If no before/after photos, a callout saying none were supplied.
-09 workshop and 10 site: 1–2 sentences describing the documented process sequence (stages actually visible). If no photos, a callout saying none were supplied.
+08 before_after: one short lead sentence; end with "> The comparison is visual only and is not a test or inspection result." If there are no before/after photos, leave the body EMPTY (the section is left out).
+09 workshop and 10 site: 1–2 sentences describing the documented process sequence (stages actually visible). If there are no photos, leave the body EMPTY (the section is left out).
 
 PHOTO CAPTIONS
 For each photo you were shown, give a title (1–4 words, Title Case, process/subject, e.g. "Shell Fit-up") and one description sentence (≤ 20 words) of what is visibly shown. Tag/size/material only if legible or documented. Do not claim a person is a certified welder.`;

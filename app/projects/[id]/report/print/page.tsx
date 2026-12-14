@@ -57,7 +57,7 @@ export default async function PrintReportPage({ params }: { params: Promise<{ id
 
     {sections.map(s => <section key={s.id} className="page sec">
       <h2 className="sec-title"><span>{s.no}</span>{s.title}</h2>
-      {s.body.trim() ? <ReportBody source={s.body}/> : <p className="r-p"><mark className="r-ph">[section content]</mark></p>}
+      {s.body.trim() && <ReportBody source={s.body}/>}
       {s.photos.length > 0 && <div className="r-photos">
         {s.photos.map(ph => <figure key={ph.id}>
           {/* eslint-disable-next-line @next/next/no-img-element */}

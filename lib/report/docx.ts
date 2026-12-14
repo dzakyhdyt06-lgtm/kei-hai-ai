@@ -169,7 +169,7 @@ export async function buildReportDocx(supabase: SupabaseClient, bundle: ReportBu
       heading: HeadingLevel.HEADING_1, pageBreakBefore: true, spacing: { after: 240 },
       children: [new TextRun({ text: `${s.no}  ${s.title}`, bold: true, size: 44, color: NAVY, font: FONT })],
     }));
-    body.push(...(s.body.trim() ? bodyBlocks(s.body) : [new Paragraph({ children: runs("[section content]") })]));
+    if (s.body.trim()) body.push(...bodyBlocks(s.body));
     if (s.photos.length) body.push(await photoTable(supabase, s.photos));
   }
 
