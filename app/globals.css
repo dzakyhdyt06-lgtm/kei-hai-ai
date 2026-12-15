@@ -6,10 +6,10 @@
    ========================================================= */
 :root{
   /* Color tokens */
-  --primary:#25265A;        /* biru navy Kei Hai */
-  --primary-strong:#3B3D8F;
+  --primary:#D81B24;        /* merah Kei Hai */
+  --primary-strong:#B5131B;
   --primary-ink:#FFFFFF;    /* teks di atas biru */
-  --focus:#4A56D6;          /* focus ring */
+  --focus:#25265A;          /* focus ring */
   --surface:#FFFFFF;        /* cards */
   --canvas:#EEF0F6;         /* page background */
   --sunken:#E6E9F2;         /* inset fields, track */
@@ -21,7 +21,7 @@
   --error:#EE9A95; --error-ink:#6E1F1B;
   --info:#CFE3F1;  --info-ink:#244A66;
   /* Legacy aliases still referenced inline */
-  --navy:var(--text); --navy2:var(--text); --gold:#EC1E28; --line:var(--border); --bg:var(--canvas);
+  --navy:var(--text); --navy2:var(--text); --gold:#25265A; --line:var(--border); --bg:var(--canvas);
   --green:#2E9C77; --red:#C24E48; --white:#fff;
   /* Radius */
   --r-sm:12px; --r-md:20px; --r-lg:28px; --r-pill:999px;
@@ -60,7 +60,7 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 .avatar{width:30px;height:30px;border-radius:50%;background:var(--primary);color:var(--primary-ink);display:grid;place-items:center;font-weight:700}
 .content{max-width:1320px;margin:0 auto;padding:22px 34px 60px}
 .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:24px}
-.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#EC1E28;font-weight:700}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#25265A;font-weight:700}
 .page-title{font-weight:800;font-size:30px;letter-spacing:-.8px;margin:6px 0}
 .page-desc{font-size:13px;color:var(--muted);margin:0;line-height:1.6}
 .back-link{display:inline-flex;align-items:center;gap:6px;margin-bottom:12px}
@@ -68,7 +68,7 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 
 /* ---------- Buttons ---------- */
 .btn{border:0;border-radius:var(--r-pill);padding:11px 20px;background:var(--primary);color:var(--primary-ink);font-weight:600;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:var(--btn-shadow);transition:transform .12s,box-shadow .15s,background .15s}
-.btn:hover{background:#353880;box-shadow:var(--btn-shadow),0 0 0 4px color-mix(in srgb,var(--primary) 45%,transparent)}
+.btn:hover{background:#E8323A;box-shadow:var(--btn-shadow),0 0 0 4px color-mix(in srgb,var(--primary) 45%,transparent)}
 .btn:active{transform:translateY(1px)}
 .btn.secondary{background:var(--surface);color:var(--text)}
 .btn.secondary:hover{background:#fff;box-shadow:var(--btn-shadow),0 0 0 4px rgba(0,0,0,.04)}
@@ -84,7 +84,7 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 .stat,.panel,.form-card,.project-card{background:var(--surface);border-radius:var(--r-md);box-shadow:var(--e2);border:0}
 .stat{padding:20px}
 .stat-top{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px;font-weight:500}
-.stat-top svg{color:#EC1E28}
+.stat-top svg{color:#25265A}
 .stat-value{font-weight:800;font-size:30px;letter-spacing:-.8px;margin-top:12px}
 .stat-value.small{font-size:22px;margin-top:6px}
 .stat-note{font-size:10.5px;color:var(--muted);margin-top:4px}
@@ -107,7 +107,7 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 
 /* ---------- Chips ---------- */
 .pill{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:var(--r-pill);font-size:10.5px;font-weight:600;background:var(--sunken);color:#5E6064;box-shadow:var(--btn-shadow)}
-.pill.green{background:var(--primary);color:var(--primary-ink)}
+.pill.green{background:#DDF3E7;color:#1F6B52}
 .pill.amber{background:var(--warn);color:var(--warn-ink)}
 .pill.blue{background:var(--info);color:var(--info-ink)}
 
@@ -149,7 +149,7 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 /* ---------- Alerts ---------- */
 .alert{display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:var(--r-pill);font-size:12.5px;font-weight:500;background:var(--error);color:var(--error-ink);margin-bottom:16px;box-shadow:var(--btn-shadow)}
 .alert::before{content:"!";flex:none;width:18px;height:18px;border-radius:50%;border:1.6px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700}
-.alert.success{background:var(--primary);color:var(--primary-ink)}
+.alert.success{background:#DDF3E7;color:#1F6B52}
 .alert.success::before{content:"✓"}
 .alert.info{background:var(--info);color:var(--info-ink)}
 .alert.info::before{content:"i";font-style:italic}
@@ -409,6 +409,6 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 .unlock-mark.logo{width:56px;height:56px;border-radius:18px;padding:7px}
 
 /* Identitas Kei Hai: merah, putih, biru navy. Garis merah di bawah nama mengikuti garis merah pada logo. */
-.brand-name{display:inline-block;padding-bottom:3px;border-bottom:2px solid #EC1E28}
+.brand-name{display:inline-block;padding-bottom:3px;border-bottom:2px solid var(--primary)}
 .nav-link.active{position:relative}
-.nav-link.active::after{content:"";position:absolute;right:14px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#EC1E28}
+.nav-link.active::after{content:"";position:absolute;right:14px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#fff}

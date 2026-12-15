@@ -7,7 +7,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
       <div style={{textAlign:"center",padding:24}}>
         <h1 style={{fontSize:22}}>Aplikasi mengalami gangguan</h1>
         <p style={{color:"#6b7787",fontSize:14}}>Silakan coba lagi beberapa saat.</p>
-        <button onClick={reset} style={{border:0,borderRadius:999,padding:"11px 20px",background:"#25265A",color:"#FFFFFF",fontWeight:600,cursor:"pointer"}}>Coba lagi</button>
+        <button onClick={reset} style={{border:0,borderRadius:999,padding:"11px 20px",background:"#D81B24",color:"#FFFFFF",fontWeight:600,cursor:"pointer"}}>Coba lagi</button>
       </div>
     </body>
   </html>;
