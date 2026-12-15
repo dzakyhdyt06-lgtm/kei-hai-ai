@@ -2,7 +2,7 @@
 // - Aset statis (_next/static, ikon, logo): cache dulu.
 // - Halaman: ambil dari jaringan; bila offline, tampilkan versi terakhir atau halaman offline.
 // Data project dan upload tetap butuh koneksi.
-const VERSION = "khai-v3";
+const VERSION = "khai-v4";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline.html";
