@@ -38,10 +38,13 @@ export async function geminiJson(parts: GeminiPart[]): Promise<GeminiResult> {
           try { return { ok: true, json: JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")) }; }
           catch { return { ok: false, reason: "bad_json", message: "Jawaban Gemini tidak terbaca." }; }
         }
-      } catch {
-        last = { ok: false, reason: "failed", message: "Koneksi ke Gemini gagal atau terlalu lama." };
+      } catch (e) {
+        const err = e as { name?: string; message?: string; cause?: { code?: string } };
+        console.error("[gemini] fetch gagal", model, attempt, err?.name, err?.message, err?.cause?.code);
+        last = { ok: false, reason: "failed", message: `Koneksi ke Gemini gagal atau terlalu lama (${err?.name ?? "error"}${err?.cause?.code ? " " + err.cause.code : ""}).` };
         continue;
       }
+      console.error("[gemini] status", model, attempt, status);
       if (status === 429) { last = { ok: false, reason: "rate", message: "Jatah gratis Gemini sedang habis atau terlalu cepat. Coba lagi sebentar." }; break; }
       if (status >= 500) { last = { ok: false, reason: "failed", message: `Server Gemini sedang penuh (kode ${status}). Coba lagi nanti.` }; await sleep(1500 * (attempt + 1)); continue; }
       last = { ok: false, reason: "failed", message: `Gemini menolak permintaan (kode ${status}).` };
