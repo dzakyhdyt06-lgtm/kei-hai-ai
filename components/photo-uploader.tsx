@@ -57,7 +57,7 @@ export function PhotoUploader({ projectId, userId }: { projectId: string; userId
           : device ? { latitude: device.coords.latitude, longitude: device.coords.longitude, accuracy_m: device.coords.accuracy } : {};
         const takenAt = exif.takenAt ?? (fromCamera ? new Date() : new Date(file.lastModified));
 
-        const ins = await supabase.from("project_photos").insert({
+        const row: Record<string, unknown> = {
           project_id: projectId,
           owner_id: userId,
           storage_path: path,
@@ -66,7 +66,10 @@ export function PhotoUploader({ projectId, userId }: { projectId: string; userId
           width: img.width || null,
           height: img.height || null,
           ...gps,
-        });
+        };
+        let ins: { error: { message: string } | null } = await supabase.from("project_photos").insert({ ...row, original_name: file.name.slice(0, 200) });
+        // Kolom original_name baru ada setelah schema-v4 dijalankan; sebelum itu simpan tanpa nama.
+        if (ins.error && /original_name/.test(ins.error.message)) ins = await supabase.from("project_photos").insert(row);
         if (ins.error) {
           await supabase.storage.from(STORAGE_BUCKET).remove([path]);
           throw new Error(ins.error.message);
