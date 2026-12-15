@@ -8,6 +8,8 @@ import { loadProject } from "@/lib/projects";
 import { PHOTO_CATEGORIES, STORAGE_BUCKET } from "@/lib/labels";
 import type { ProjectPhoto } from "@/lib/types";
 
+export const maxDuration = 60; // membaca dokumen lewat AI bisa lebih dari 10 detik
+
 const fmt = (iso: string | null) => iso
   ? new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" })
   : "Waktu tidak diketahui";

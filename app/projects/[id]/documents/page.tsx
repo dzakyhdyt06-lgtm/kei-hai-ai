@@ -8,6 +8,8 @@ import { loadProject } from "@/lib/projects";
 import { DOCUMENT_TYPES, STORAGE_BUCKET, documentTypeLabel, formatBytes } from "@/lib/labels";
 import type { ProjectDocument } from "@/lib/types";
 
+export const maxDuration = 60; // membaca dokumen lewat AI bisa lebih dari 10 detik
+
 export default async function DocumentsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, user, project: p } = await loadProject(id);

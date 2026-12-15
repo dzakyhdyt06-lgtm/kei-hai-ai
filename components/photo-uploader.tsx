@@ -8,6 +8,7 @@ import { prepareImage, getCurrentPosition } from "@/lib/image";
 import { readExif } from "@/lib/exif";
 import { PHOTO_CATEGORIES, STORAGE_BUCKET } from "@/lib/labels";
 import type { PhotoCategory } from "@/lib/types";
+import { autoFillPhotos } from "@/app/projects/autofill-actions";
 
 type Item = { name: string; state: "waiting" | "uploading" | "done" | "error"; message?: string };
 
@@ -41,6 +42,7 @@ export function PhotoUploader({ projectId, userId }: { projectId: string; userId
 
     const supabase = createClient();
     let ok = 0;
+    const newIds: string[] = [];
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       setItem(i, { state: "uploading" });
@@ -67,18 +69,29 @@ export function PhotoUploader({ projectId, userId }: { projectId: string; userId
           height: img.height || null,
           ...gps,
         };
-        let ins: { error: { message: string } | null } = await supabase.from("project_photos").insert({ ...row, original_name: file.name.slice(0, 200) });
+        let ins: { error: { message: string } | null; data: { id: string } | null } = await supabase.from("project_photos").insert({ ...row, original_name: file.name.slice(0, 200) }).select("id").single();
         // Kolom original_name baru ada setelah schema-v4 dijalankan; sebelum itu simpan tanpa nama.
-        if (ins.error && /original_name/.test(ins.error.message)) ins = await supabase.from("project_photos").insert(row);
+        if (ins.error && /original_name/.test(ins.error.message)) ins = await supabase.from("project_photos").insert(row).select("id").single();
         if (ins.error) {
           await supabase.storage.from(STORAGE_BUCKET).remove([path]);
           throw new Error(ins.error.message);
         }
         ok++;
+        if (ins.data?.id) newIds.push(ins.data.id);
         setItem(i, { state: "done" });
       } catch (e) {
         setItem(i, { state: "error", message: e instanceof Error ? e.message : "Gagal upload" });
       }
+    }
+    // Caption foto diisi otomatis oleh AI (4 foto per panggilan). Caption yang sudah ada tidak ditimpa.
+    if (newIds.length) {
+      setNotice("Membaca foto untuk caption otomatis…");
+      let failed = "";
+      for (let i = 0; i < newIds.length; i += 4) {
+        const r = await autoFillPhotos(projectId, newIds.slice(i, i + 4));
+        if (!r.ok) { failed = r.reason === "no_key" ? "Foto tersimpan. Caption otomatis belum aktif (kunci Gemini belum dipasang)." : `Foto tersimpan. ${r.message ?? "Caption belum terisi otomatis."}`; break; }
+      }
+      setNotice(failed);
     }
     setBusy(false);
     if (galleryRef.current) galleryRef.current.value = "";
