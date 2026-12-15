@@ -1,7 +1,7 @@
 // Kerangka halaman saat data sedang dimuat (dipakai oleh loading.tsx).
 export function PageSkeleton({ variant = "table" }: { variant?: "table" | "detail" | "form" }) {
   return <div className="shell" aria-busy="true" aria-live="polite">
-    <aside className="sidebar"><div className="brand"><div className="brand-mark">KH</div><div><div className="brand-name">KEI HAI AI</div><div className="brand-sub">PROJECT WORKSPACE</div></div></div></aside>
+    <aside className="sidebar"><div className="brand"><div className="brand-mark logo"><img src="/keihai-mark.png" alt="Kei Hai"/></div><div><div className="brand-name">KEI HAI AI</div><div className="brand-sub">PROJECT WORKSPACE</div></div></div></aside>
     <main className="main">
       <header className="topbar"><div className="sk sk-line" style={{width:180}}/><div className="sk sk-circle"/></header>
       <div className="content">

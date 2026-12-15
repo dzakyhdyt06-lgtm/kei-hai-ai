@@ -402,3 +402,8 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 .pin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .pin-banner{text-decoration:none}
 @media(hover:none){.pin-key:hover{background:var(--canvas)}}
+
+/* Logo Kei Hai di kotak merek: tile putih supaya warna asli logo tetap terbaca di mode terang/gelap */
+.brand-mark.logo{background:#fff;padding:5px;box-shadow:var(--btn-shadow)}
+.brand-mark.logo img{width:100%;height:100%;object-fit:contain;display:block}
+.unlock-mark.logo{width:56px;height:56px;border-radius:18px;padding:7px}

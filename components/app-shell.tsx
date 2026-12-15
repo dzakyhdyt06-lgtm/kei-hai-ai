@@ -11,7 +11,7 @@ export function AppShell({ children, email, active = "dashboard" }: { children: 
   const mobileNav = [...nav, { href: "/settings", label: "Settings", icon: Settings, key: "settings" }];
   return <div className="shell">
     <aside className="sidebar">
-      <div className="brand"><div className="brand-mark">KH</div><div><div className="brand-name">KEI HAI AI</div><div className="brand-sub">PROJECT WORKSPACE</div></div></div>
+      <div className="brand"><div className="brand-mark logo"><img src="/keihai-mark.png" alt="Kei Hai"/></div><div><div className="brand-name">KEI HAI AI</div><div className="brand-sub">PROJECT WORKSPACE</div></div></div>
       <div className="nav-label">WORKSPACE</div>
       {nav.map(item => <Link key={item.key} className={`nav-link ${active === item.key ? "active" : ""}`} href={item.href}><item.icon size={16}/>{item.label}</Link>)}
       <div className="nav-label" style={{marginTop:18}}>SYSTEM</div>

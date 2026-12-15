@@ -22,7 +22,7 @@ export default async function UnlockPage({ searchParams }: { searchParams: Promi
   return (
     <main className="unlock-wrap">
       <div className="unlock-card">
-        <div className="brand-mark unlock-mark">KH</div>
+        <div className="brand-mark logo unlock-mark"><img src="/keihai-mark.png" alt="Kei Hai"/></div>
         <div className="eyebrow">{greeting()}</div>
         <h1 className="unlock-hello">Hai {name}!</h1>
         <p className="unlock-ask">Mau buat laporan apa hari ini?</p>
