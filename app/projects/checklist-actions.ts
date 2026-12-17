@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { UUID_RE } from "@/lib/labels";
 import { templateByKey } from "@/lib/checklist-templates";
+import { insertTemplateItems } from "@/lib/checklist-apply";
 
 async function authed() {
   const supabase = await createClient();
@@ -35,18 +36,7 @@ export async function applyTemplate(formData: FormData) {
   if (!tpl) throw new Error("Jenis laporan tidak dikenal");
   const { data: project } = await supabase.from("projects").select("id").eq("id", projectId).maybeSingle();
   if (!project) throw new Error("Project tidak ditemukan");
-  const { data: existing } = await supabase.from("project_checklist_items").select("item_key,sort_order").eq("project_id", projectId);
-  const have = new Set((existing ?? []).map(r => r.item_key as string));
-  const start = Math.max(0, ...(existing ?? []).map(r => (r.sort_order as number) ?? 0)) + 1;
-  const rows = tpl.items.filter(i => !have.has(i.key)).map((i, n) => ({
-    project_id: projectId, owner_id: user.id, item_key: i.key, label: i.label, hint: i.hint ?? null,
-    doc_type: i.docType, required: i.required, sort_order: start + n,
-  }));
-  if (rows.length) {
-    const { error } = await supabase.from("project_checklist_items").insert(rows);
-    if (error) throw new Error(error.message);
-  }
-  await supabase.from("projects").update({ report_template: tpl.key }).eq("id", projectId);
+  await insertTemplateItems(supabase, user.id, projectId, tpl);
   done(projectId);
 }
 

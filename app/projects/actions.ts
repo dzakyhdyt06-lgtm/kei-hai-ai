@@ -1,5 +1,7 @@
 'use server';
 
+import { templateByKey } from "@/lib/checklist-templates";
+import { insertTemplateItems } from "@/lib/checklist-apply";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
@@ -79,6 +81,9 @@ export async function createProject(formData: FormData) {
     .select("id")
     .single();
   if (error) redirect("/projects/new?error=" + encodeURIComponent(error.message));
+  // Jenis laporan dipilih di awal: daftar dokumennya langsung disiapkan. Gagal di sini tidak membatalkan project.
+  const tpl = templateByKey(String(formData.get("report_template") || ""));
+  if (tpl) { try { await insertTemplateItems(supabase, user.id, data.id as string, tpl); } catch { /* bisa dipilih lagi dari tab Dokumen */ } }
   revalidatePath("/dashboard");
   revalidatePath("/projects");
   redirect(`/projects/${data.id}`);
