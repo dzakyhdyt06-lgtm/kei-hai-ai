@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { UUID_RE } from "@/lib/labels";
 import { templateByKey } from "@/lib/checklist-templates";
+import { runChecklistMatch } from "@/lib/checklist-match";
 
 async function authed() {
   const supabase = await createClient();
@@ -47,6 +48,8 @@ export async function applyTemplate(formData: FormData) {
     if (error) throw new Error(error.message);
   }
   await supabase.from("projects").update({ report_template: tpl.key }).eq("id", projectId);
+  // Dokumen yang sudah diunggah sebelum template dipilih ikut dicocokkan (gagal diam-diam).
+  try { await runChecklistMatch(supabase, projectId); } catch { /* bisa dicocokkan ulang dari tombol */ }
   done(projectId);
 }
 
@@ -80,5 +83,13 @@ export async function removeChecklistItem(formData: FormData) {
   const projectId = pid(formData), id = iid(formData);
   const { error } = await supabase.from("project_checklist_items").delete().eq("id", id).eq("project_id", projectId);
   if (error) throw new Error(error.message);
+  done(projectId);
+}
+
+// Mencocokkan ulang semua dokumen yang belum terhubung ke item daftar (memakai AI hemat).
+export async function matchChecklist(formData: FormData) {
+  const { supabase } = await authed();
+  const projectId = pid(formData);
+  try { await runChecklistMatch(supabase, projectId); } catch { /* tampilkan halaman apa adanya */ }
   done(projectId);
 }

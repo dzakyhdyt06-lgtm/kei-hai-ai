@@ -1,7 +1,7 @@
-import { CheckCircle2, Circle, ClipboardList, MinusCircle, Trash2, Plus } from "lucide-react";
+import { CheckCircle2, Circle, ClipboardList, MinusCircle, Trash2, Plus, Sparkles } from "lucide-react";
 import { ConfirmButton, SubmitButton } from "@/components/confirm-button";
 import { ChecklistUpload } from "@/components/checklist-upload";
-import { addChecklistItem, applyTemplate, removeChecklistItem, toggleNotApplicable } from "@/app/projects/checklist-actions";
+import { addChecklistItem, applyTemplate, matchChecklist, removeChecklistItem, toggleNotApplicable } from "@/app/projects/checklist-actions";
 import { REPORT_TEMPLATES, templateByKey } from "@/lib/checklist-templates";
 import type { ChecklistItem, ProjectDocument } from "@/lib/types";
 
@@ -12,6 +12,7 @@ export function ChecklistPanel({ projectId, userId, template, items, docs }: {
   const docsOf = (id: string) => docs.filter(d => d.checklist_item_id === id);
   const required = items.filter(i => i.required);
   const doneCount = required.filter(i => i.status === "na" || docsOf(i.id).length > 0).length;
+  const unlinked = docs.filter(d => !d.checklist_item_id).length;
   const hidden = <input type="hidden" name="project_id" value={projectId}/>;
 
   const picker = <form action={applyTemplate} className="checklist-pick">
@@ -29,7 +30,7 @@ export function ChecklistPanel({ projectId, userId, template, items, docs }: {
     <div className="panel-head">
       <div>
         <div className="panel-title"><ClipboardList size={15}/> Daftar Dokumen yang Harus Disiapkan {items.length > 0 && <span className={`pill ${doneCount === required.length ? "green" : "amber"}`}>Wajib {doneCount}/{required.length} lengkap</span>}</div>
-        <div className="subline">{tpl ? `${tpl.name}. ${tpl.description}` : "Pilih jenis laporan, daftar dokumen yang harus lu siapkan langsung terisi."}</div>
+        <div className="subline">{tpl ? `${tpl.name}. Upload dokumen di bagian bawah, AI akan mencentang daftar ini otomatis. Kalau salah centang, ubah di kolom "Untuk item daftar" pada dokumennya.` : "Pilih jenis laporan, daftar dokumen yang harus lu siapkan langsung terisi. Upload dokumen di bagian bawah, AI membaca jenisnya dan mencentang daftar ini otomatis."}</div>
       </div>
     </div>
     {!items.length ? picker : <>
@@ -54,6 +55,9 @@ export function ChecklistPanel({ projectId, userId, template, items, docs }: {
           </div>;
         })}
       </div>
+      {unlinked > 0 && <form action={matchChecklist} className="checklist-add" style={{ marginTop: 12 }}>{hidden}
+        <span className="subline" style={{ flex: 1 }}>{unlinked} dokumen belum terhubung ke daftar.</span>
+        <SubmitButton className="btn secondary small" pendingText="Mencocokkan…"><Sparkles size={13}/> Cocokkan dengan AI</SubmitButton></form>}
       {tpl && <p className="subline" style={{ marginTop: 12 }}>{tpl.photos}</p>}
       <form action={addChecklistItem} className="checklist-add">
         {hidden}
