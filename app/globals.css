@@ -431,3 +431,28 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 .checklist-more summary{cursor:pointer;font-size:13px;color:var(--muted)}
 .checklist-more .checklist-pick{margin-top:10px}
 @media (max-width:720px){.checklist-row{grid-template-columns:26px 1fr}.checklist-actions{grid-column:1 / -1;justify-content:flex-start;max-width:none}}
+
+/* Dashboard: grafik dan ringkasan */
+.dash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+@media(max-width:900px){.dash-grid{grid-template-columns:1fr}}
+.donut-wrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.donut{width:136px;height:136px;border-radius:50%;display:grid;place-items:center;flex:none}
+.donut-hole{width:84px;height:84px;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.donut-hole strong{font-size:24px}.donut-hole span{font-size:11px;color:var(--muted)}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:8px;flex:1;min-width:150px}
+.legend li{display:flex;align-items:center;gap:8px;font-size:13px}
+.legend i{width:10px;height:10px;border-radius:3px;flex:none}
+.legend b{margin-left:auto}
+.progress-list{display:grid;gap:12px}
+.progress-row{display:block;text-decoration:none;color:inherit}
+.progress-top{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px;font-size:13px}
+.progress-track{height:8px;border-radius:99px;background:var(--sunken);overflow:hidden}
+.progress-fill{height:100%;border-radius:99px;background:var(--primary);transition:width .6s var(--ease-out)}
+.attn,.activity{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.attn a,.activity a{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border-radius:10px;text-decoration:none;color:inherit;font-size:13px}
+.attn a:hover,.activity a:hover{background:var(--sunken)}
+.attn a.hot span{color:var(--primary-strong);font-weight:600}
+.attn small,.act-main small{display:block;color:var(--muted);font-size:12px}
+.activity a{flex-direction:row;align-items:center;gap:10px}
+.act-icon{width:28px;height:28px;border-radius:8px;background:var(--sunken);display:grid;place-items:center;flex:none}
+.act-main{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
