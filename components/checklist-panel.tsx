@@ -1,5 +1,6 @@
 import { CheckCircle2, Circle, ClipboardList, MinusCircle, Trash2, Plus } from "lucide-react";
 import { ConfirmButton, SubmitButton } from "@/components/confirm-button";
+import { TemplatePicker } from "@/components/template-picker";
 import { ChecklistUpload } from "@/components/checklist-upload";
 import { addChecklistItem, applyTemplate, removeChecklistItem, toggleNotApplicable } from "@/app/projects/checklist-actions";
 import { REPORT_TEMPLATES, templateByKey } from "@/lib/checklist-templates";
@@ -14,16 +15,7 @@ export function ChecklistPanel({ projectId, userId, template, items, docs }: {
   const doneCount = required.filter(i => i.status === "na" || docsOf(i.id).length > 0).length;
   const hidden = <input type="hidden" name="project_id" value={projectId}/>;
 
-  const picker = <form action={applyTemplate} className="checklist-pick">
-    {hidden}
-    <div className="field"><label htmlFor="tpl">JENIS LAPORAN</label>
-      <select id="tpl" name="template" defaultValue={tpl?.key ?? ""} required>
-        <option value="" disabled>Pilih jenis laporan…</option>
-        {REPORT_TEMPLATES.map(t => <option key={t.key} value={t.key}>{t.name}</option>)}
-      </select>
-    </div>
-    <SubmitButton className="btn small" pendingText="…">{items.length ? "Tambahkan template" : "Pakai template"}</SubmitButton>
-  </form>;
+  const picker = <TemplatePicker action={applyTemplate} projectId={projectId} defaultValue={tpl?.key ?? ""} options={REPORT_TEMPLATES.map(t => ({ key: t.key, name: t.name }))}/>;
 
   return <section className="panel checklist">
     <div className="panel-head">
