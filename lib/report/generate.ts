@@ -151,8 +151,15 @@ export async function generateReport({ supabase, project, photos, documents }: I
     shown_below: reportPhotos.includes(p), caption_already_written: Boolean(p.caption_title && p.caption_desc), included_in_report: p.include_in_report,
   }));
 
+  // Daftar dokumen yang harus disiapkan (template jenis laporan). Tabel ini ada setelah schema-v5 dijalankan.
+  const { data: checklistRows } = await supabase.from("project_checklist_items").select("id,label,required,status").eq("project_id", project.id).order("sort_order");
+  const checklist = (checklistRows ?? []).map(i => ({
+    document: i.label as string, required: Boolean(i.required),
+    status: i.status === "na" ? "not applicable" : documents.some(d => d.checklist_item_id === i.id) ? "provided" : "not yet provided",
+  }));
+
   const content: Anthropic.ContentBlockParam[] = [
-    { type: "text", text: `PROJECT DATA (entered by the user):\n${JSON.stringify(projectData, null, 2)}\n\nDOCUMENT REGISTER:\n${JSON.stringify(documentRegister, null, 2)}\n\nPHOTO LIST:\n${JSON.stringify(photoList, null, 2)}` },
+    { type: "text", text: `PROJECT DATA (entered by the user):\n${JSON.stringify(projectData, null, 2)}\n\nDOCUMENT REGISTER:\n${JSON.stringify(documentRegister, null, 2)}\n\nPHOTO LIST:\n${JSON.stringify(photoList, null, 2)}${checklist.length ? `\n\nREQUIRED DOCUMENT CHECKLIST (what the user planned to prepare for this report type):\n${JSON.stringify(checklist, null, 2)}` : ""}` },
   ];
   for (const d of pdfs) {
     const url = urls.get(d.storage_path);
@@ -171,7 +178,7 @@ export async function generateReport({ supabase, project, photos, documents }: I
     const t = dl.data ? officeToText(new Uint8Array(await dl.data.arrayBuffer()), d.file_name) : null;
     if (t) content.push({ type: "text", text: `Document (text extracted from ${d.file_name}): ${documentTypeLabel(d.doc_type)} — "${d.title}"\n${t.slice(0, 20_000)}` });
   }
-  content.push({ type: "text", text: "Write all ten sections now with the write_report tool. Use only the facts above." });
+  content.push({ type: "text", text: `Write all ten sections now with the write_report tool. Use only the facts above.${checklist.some(c => c.required && c.status === "not yet provided") ? " List every required checklist document that is not yet provided in notes_for_user, and do not invent its content." : ""}` });
 
   const { message: response, usage } = await claudeMessage({
     model,

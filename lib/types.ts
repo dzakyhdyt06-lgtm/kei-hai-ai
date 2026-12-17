@@ -19,6 +19,7 @@ export type Project = {
   target_end_date: string | null;
   actual_end_date: string | null;
   status: ProjectStatus;
+  report_template?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -69,6 +70,7 @@ export type ProjectDocument = {
   file_name: string;
   mime_type: string | null;
   size_bytes: number | null;
+  checklist_item_id?: string | null;
   created_at: string;
 };
 
@@ -90,4 +92,18 @@ export type ProjectReport = {
   status: "draft" | "final";
   created_at: string;
   updated_at: string;
+};
+
+export type ChecklistItem = {
+  id: string;
+  project_id: string;
+  owner_id: string;
+  item_key: string;
+  label: string;
+  hint: string | null;
+  doc_type: DocumentType;
+  required: boolean;
+  status: "pending" | "na";
+  custom: boolean;
+  sort_order: number;
 };

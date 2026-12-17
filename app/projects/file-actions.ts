@@ -61,6 +61,7 @@ export async function updateDocument(formData: FormData) {
     title,
     reference_no: clean(formData.get("reference_no"), 120),
     notes: clean(formData.get("notes"), 500),
+    checklist_item_id: UUID_RE.test(String(formData.get("checklist_item_id") || "")) ? String(formData.get("checklist_item_id")) : null,
   }).eq("id", id).eq("project_id", projectId);
   if (error) throw new Error(error.message);
   revalidatePath(`/projects/${projectId}/documents`);

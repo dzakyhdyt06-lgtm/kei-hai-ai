@@ -412,3 +412,22 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 .brand-name{display:inline-block;padding-bottom:3px;border-bottom:2px solid var(--primary)}
 .nav-link.active{position:relative}
 .nav-link.active::after{content:"";position:absolute;right:14px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#fff}
+
+/* Daftar dokumen per jenis laporan */
+.checklist-pick{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.checklist-pick .field{min-width:240px;flex:1}
+.checklist-list{display:flex;flex-direction:column;gap:10px}
+.checklist-row{display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:start;background:#fff;border-radius:var(--r-md);padding:14px 16px;box-shadow:var(--e1)}
+.checklist-icon{color:var(--muted);padding-top:1px}
+.checklist-row.ok .checklist-icon{color:#1F6B52}
+.checklist-row.missing .checklist-icon{color:var(--primary)}
+.checklist-row.na{opacity:.6}
+.checklist-title{font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.checklist-files{word-break:break-all}
+.checklist-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:360px}
+.checklist-add{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.checklist-add .check{display:flex;gap:6px;align-items:center;font-size:13px}
+.checklist-more{margin-top:14px}
+.checklist-more summary{cursor:pointer;font-size:13px;color:var(--muted)}
+.checklist-more .checklist-pick{margin-top:10px}
+@media (max-width:720px){.checklist-row{grid-template-columns:26px 1fr}.checklist-actions{grid-column:1 / -1;justify-content:flex-start;max-width:none}}
