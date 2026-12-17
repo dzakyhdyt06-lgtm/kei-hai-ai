@@ -57,7 +57,7 @@ export function DocumentUploader({ projectId, userId }: { projectId: string; use
         // Baca isi dokumen dengan AI: jenis, judul, nomor referensi, dan catatan terisi sendiri.
         set({ state: "reading", message: "Membaca isi dokumen…" });
         const fill = await autoFillDocument(projectId, ins.data!.id as string, docType === "auto");
-        set(fill.ok ? { state: "done", message: undefined } : { state: "done", message: fill.reason === "no_key" ? "Tersimpan. Pembacaan otomatis belum aktif (kunci Gemini belum dipasang)." : `Tersimpan. ${fill.message ?? "Belum terbaca otomatis, isi manual."}` });
+        set(fill.ok ? { state: "done", message: undefined } : { state: "done", message: fill.reason === "no_key" ? "Tersimpan. Pembacaan otomatis belum aktif (kunci AI belum dipasang)." : `Tersimpan. ${fill.message ?? "Belum terbaca otomatis, isi manual."}` });
       } catch (e) {
         set({ state: "error", message: e instanceof Error ? e.message : "Gagal upload" });
       }

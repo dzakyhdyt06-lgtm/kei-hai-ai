@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { DOCUMENT_TYPES, STORAGE_BUCKET, UUID_RE } from "@/lib/labels";
-import { geminiJson, type GeminiPart } from "@/lib/ai/gemini";
+import { readerJson as geminiJson, type ReaderPart as GeminiPart } from "@/lib/ai/reader";
 
 export type AutoFillResult = { ok: boolean; message?: string; reason?: string };
 
@@ -61,7 +61,7 @@ export async function autoFillDocument(projectId: string, docId: string, setType
   const r = await geminiJson([{ text: DOC_PROMPT(doc.file_name as string) }, part]);
   if (!r.ok) return { ok: false, reason: r.reason, message: r.message };
   const o = r.json as Record<string, unknown>;
-  if (!o || typeof o !== "object" || Array.isArray(o)) return { ok: false, message: "Jawaban Gemini tidak terbaca." };
+  if (!o || typeof o !== "object" || Array.isArray(o)) return { ok: false, message: "Jawaban AI tidak terbaca." };
 
   const patch: Record<string, string> = {};
   const type = clip(o.doc_type, 20);
@@ -106,7 +106,7 @@ export async function autoFillPhotos(projectId: string, photoIds: string[]): Pro
   const res = await geminiJson(parts);
   if (!res.ok) return { ok: false, reason: res.reason, message: res.message };
   const arr = Array.isArray(res.json) ? (res.json as Record<string, unknown>[]) : null;
-  if (!arr) return { ok: false, message: "Jawaban Gemini tidak terbaca." };
+  if (!arr) return { ok: false, message: "Jawaban AI tidak terbaca." };
 
   for (let i = 0; i < ordered.length; i++) {
     const o = arr.find(x => x && Number(x.n) === i + 1) ?? arr[i];

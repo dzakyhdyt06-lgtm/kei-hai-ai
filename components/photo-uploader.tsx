@@ -89,7 +89,7 @@ export function PhotoUploader({ projectId, userId }: { projectId: string; userId
       let failed = "";
       for (let i = 0; i < newIds.length; i += 4) {
         const r = await autoFillPhotos(projectId, newIds.slice(i, i + 4));
-        if (!r.ok) { failed = r.reason === "no_key" ? "Foto tersimpan. Caption otomatis belum aktif (kunci Gemini belum dipasang)." : `Foto tersimpan. ${r.message ?? "Caption belum terisi otomatis."}`; break; }
+        if (!r.ok) { failed = r.reason === "no_key" ? "Foto tersimpan. Caption otomatis belum aktif (kunci AI belum dipasang)." : `Foto tersimpan. ${r.message ?? "Caption belum terisi otomatis."}`; break; }
       }
       setNotice(failed);
     }
