@@ -8,7 +8,6 @@ import { AiError, toAiError, type ReaderPart } from "@/lib/ai/claudeClient";
 import { officeToText, OFFICE_EXT } from "@/lib/ai/officeText";
 import { analyzeDocument } from "@/lib/ai/services/documentAnalysisService";
 import { generateCaptions } from "@/lib/ai/services/captionGenerationService";
-import { runChecklistMatch } from "@/lib/checklist-match";
 
 export type AutoFillResult = { ok: boolean; message?: string; reason?: string };
 
@@ -77,8 +76,6 @@ export async function autoFillDocument(projectId: string, docId: string, setType
     const { error } = await supabase.from("project_documents").update(patch).eq("id", docId).eq("project_id", projectId);
     if (error) return { ok: false, message: error.message };
   }
-  // Cocokkan ke daftar dokumen jenis laporan (kalau ada). Kegagalan di sini tidak boleh menggagalkan pembacaan.
-  try { await runChecklistMatch(supabase, projectId, [docId]); } catch { /* biarkan, bisa dicocokkan ulang dari tombol */ }
   revalidatePath(`/projects/${projectId}/documents`);
   revalidatePath(`/projects/${projectId}`);
   return { ok: true };
