@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { DOCUMENT_TYPES, STORAGE_BUCKET, UUID_RE } from "@/lib/labels";
 import { AiError, toAiError, type ReaderPart } from "@/lib/ai/claudeClient";
+import { officeToText, OFFICE_EXT } from "@/lib/ai/officeText";
 import { analyzeDocument } from "@/lib/ai/services/documentAnalysisService";
 import { generateCaptions } from "@/lib/ai/services/captionGenerationService";
 
@@ -38,9 +39,20 @@ export async function autoFillDocument(projectId: string, docId: string, setType
   const { data: doc } = await supabase.from("project_documents").select("id,storage_path,file_name,mime_type,reference_no,notes").eq("id", docId).eq("project_id", projectId).maybeSingle();
   if (!doc) return { ok: false, message: "Dokumen tidak ditemukan." };
   const mime = (doc.mime_type as string | null) ?? "";
-  if (!OK_MIME.has(mime)) return { ok: false, reason: "format", message: "Format ini belum bisa dibaca otomatis (hanya PDF dan gambar)." };
-  const part = await toPart(supabase, doc.storage_path as string, mime);
-  if (!part) return { ok: false, reason: "size", message: "File terlalu besar untuk dibaca otomatis (maks 15 MB)." };
+  let part: ReaderPart | null;
+  if (OFFICE_EXT.test(doc.file_name as string)) {
+    const dl = await supabase.storage.from(STORAGE_BUCKET).download(doc.storage_path as string);
+    if (dl.error || !dl.data) return { ok: false, message: "File tidak bisa dibuka." };
+    const buf = new Uint8Array(await dl.data.arrayBuffer());
+    if (buf.length > MAX_BYTES) return { ok: false, reason: "size", message: "File terlalu besar untuk dibaca otomatis (maks 15 MB)." };
+    const t = officeToText(buf, doc.file_name as string);
+    if (!t) return { ok: false, reason: "format", message: "Isi file Word/Excel tidak bisa dibaca (kosong, rusak, atau diberi password)." };
+    part = { text: `EXTRACTED TEXT OF THE FILE:\n${t}` };
+  } else {
+    if (!OK_MIME.has(mime)) return { ok: false, reason: "format", message: "Format ini belum bisa dibaca otomatis (PDF, gambar, Word, dan Excel saja)." };
+    part = await toPart(supabase, doc.storage_path as string, mime);
+    if (!part) return { ok: false, reason: "size", message: "File terlalu besar untuk dibaca otomatis (maks 15 MB)." };
+  }
 
   let o: Record<string, unknown>;
   try { o = (await analyzeDocument(doc.file_name as string, part)).data; }

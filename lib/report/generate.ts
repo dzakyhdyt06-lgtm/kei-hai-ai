@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { officeToText, OFFICE_EXT } from "@/lib/ai/officeText";
 import { claudeConfigured, claudeMessage, claudeModel, DEFAULT_MODEL, type Usage } from "@/lib/ai/claudeClient";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { STORAGE_BUCKET, documentTypeLabel, photoCategoryLabel } from "@/lib/labels";
@@ -111,7 +112,8 @@ export async function generateReport({ supabase, project, photos, documents }: I
   if (!claudeConfigured()) throw new Error("ANTHROPIC_API_KEY belum diatur di environment.");
   const model = claudeModel();
 
-  const reportPhotos = photos.filter(p => p.include_in_report && p.category !== "other").slice(0, MAX_PHOTOS);
+  // Foto yang sudah punya caption (dibaca Haiku saat upload) tidak dikirim ulang sebagai gambar ke Sonnet, supaya hemat.
+  const reportPhotos = photos.filter(p => p.include_in_report && p.category !== "other" && !(p.caption_title && p.caption_desc)).slice(0, MAX_PHOTOS);
   const pdfs = documents
     .filter(d => (d.mime_type === "application/pdf" || /\.pdf$/i.test(d.file_name)) && (d.size_bytes ?? 0) <= MAX_PDF_BYTES)
     .sort((a, b) => PDF_PRIORITY.indexOf(a.doc_type) - PDF_PRIORITY.indexOf(b.doc_type))
@@ -141,12 +143,12 @@ export async function generateReport({ supabase, project, photos, documents }: I
   };
   const documentRegister = documents.map(d => ({
     type: documentTypeLabel(d.doc_type), title: d.title, reference_no: d.reference_no, file_name: d.file_name,
-    user_notes: d.notes, attached_below_for_reading: pdfs.includes(d) || docImages.includes(d),
+    user_notes: d.notes, attached_below_for_reading: pdfs.includes(d) || docImages.includes(d) || OFFICE_EXT.test(d.file_name),
   }));
   const photoList = photos.filter(p => p.category !== "other").map(p => ({
     photo_id: p.id, category: photoCategoryLabel(p.category), taken: day(p.taken_at),
     has_gps: p.latitude != null, existing_title: p.caption_title, existing_description: p.caption_desc,
-    shown_below: reportPhotos.includes(p), included_in_report: p.include_in_report,
+    shown_below: reportPhotos.includes(p), caption_already_written: Boolean(p.caption_title && p.caption_desc), included_in_report: p.include_in_report,
   }));
 
   const content: Anthropic.ContentBlockParam[] = [
@@ -163,6 +165,11 @@ export async function generateReport({ supabase, project, photos, documents }: I
   for (const p of reportPhotos) {
     const url = urls.get(p.storage_path);
     if (url) content.push({ type: "text", text: `Photo photo_id=${p.id} · category: ${photoCategoryLabel(p.category)} · taken: ${day(p.taken_at) ?? "unknown"}` }, { type: "image", source: { type: "url", url } });
+  }
+  for (const d of documents.filter(d => OFFICE_EXT.test(d.file_name) && (d.size_bytes ?? 0) <= MAX_PDF_BYTES).slice(0, 4)) {
+    const dl = await supabase.storage.from(STORAGE_BUCKET).download(d.storage_path);
+    const t = dl.data ? officeToText(new Uint8Array(await dl.data.arrayBuffer()), d.file_name) : null;
+    if (t) content.push({ type: "text", text: `Document (text extracted from ${d.file_name}): ${documentTypeLabel(d.doc_type)} — "${d.title}"\n${t.slice(0, 20_000)}` });
   }
   content.push({ type: "text", text: "Write all ten sections now with the write_report tool. Use only the facts above." });
 

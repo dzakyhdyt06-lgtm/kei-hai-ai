@@ -1,7 +1,7 @@
 // Membaca satu dokumen (PDF atau gambar scan): mill sheet, sertifikat, laporan inspeksi, PO, dll.
-import { claudeJson, claudeModel, type ReaderPart, type Usage } from "@/lib/ai/claudeClient";
+import { claudeFastModel, claudeJson, type ReaderPart, type Usage } from "@/lib/ai/claudeClient";
 
-export const DOC_PROMPT = (name: string) => `You are reading ONE document file for the project records of a fabrication company (PT. Kei Hai Liffoku Engineering, Indonesia). File name: ${name}. The document is attached.
+export const DOC_PROMPT = (name: string) => `You are reading ONE document file for the project records of a fabrication company (PT. Kei Hai Liffoku Engineering, Indonesia). File name: ${name}. The document is attached (for Word and Excel files its extracted text follows).
 
 Reply with ONLY one JSON object: {"doc_type": one of po|quotation|drawing|mtc|personnel|kemnaker|inspection|calculation|calibration|other, "title": string, "reference_no": string|null, "issuer": string|null, "issue_date": "YYYY-MM-DD"|null, "valid_until": "YYYY-MM-DD"|null, "person_name": string|null, "confidence": "high"|"medium"|"low", "notes": string|null}
 
@@ -13,9 +13,9 @@ Rules:
 - title is the document's own title in its original language, at most 80 characters.
 - notes: at most 140 characters, in Indonesian, about anything the reader should double-check (for example a scanned page that is hard to read). Otherwise null.`;
 
-// Dokumen memakai model utama (Sonnet) karena nomor sertifikat harus akurat.
+// Analisis dokumen memakai model hemat (Haiku). Hasilnya selalu dicek pengguna terhadap dokumen asli.
 export async function analyzeDocument(fileName: string, file: ReaderPart): Promise<{ data: Record<string, unknown>; usage: Usage }> {
-  const { json, usage } = await claudeJson([{ text: DOC_PROMPT(fileName) }, file], { model: claudeModel(), maxTokens: 1200 });
+  const { json, usage } = await claudeJson([{ text: DOC_PROMPT(fileName) }, file], { model: claudeFastModel(), maxTokens: 1200 });
   if (!json || typeof json !== "object" || Array.isArray(json)) throw new Error("Jawaban AI tidak terbaca.");
   return { data: json as Record<string, unknown>, usage };
 }
