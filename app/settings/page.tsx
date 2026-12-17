@@ -5,7 +5,8 @@ import { lockNowAction, removePinAction, savePinAction } from "@/app/unlock/acti
 import { ConfirmButton, SubmitButton } from "@/components/confirm-button";
 import { AppShell } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
-import { aiConfigured, DEFAULT_MODEL } from "@/lib/report/generate";
+import { aiConfigured } from "@/lib/report/generate";
+import { claudeFastModel, claudeModel } from "@/lib/ai/claudeClient";
 import { formatBytes } from "@/lib/labels";
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ pin_saved?: string; pin_error?: string }> }) {
@@ -52,7 +53,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <section className="panel"><div className="panel-title"><BrainCircuit size={15}/> Laporan AI</div>
         <div className="detail-list one">
           <div className="detail-item"><small>Status</small><strong className={ai ? "ok" : "warn"}>{ai ? "Aktif" : "Belum aktif"}</strong></div>
-          <div className="detail-item"><small>Model</small><strong>{process.env.ANTHROPIC_MODEL || DEFAULT_MODEL}</strong></div>
+          <div className="detail-item"><small>Model</small><strong>{claudeModel()}</strong></div>
+          <div className="detail-item"><small>Model hemat (caption foto)</small><strong>{claudeFastModel()}</strong></div>
         </div>
         {!ai && <p className="subline" style={{marginTop:12}}>Isi <code>ANTHROPIC_API_KEY</code> di <code>.env.local</code> (lokal) atau Environment Variables di hosting, lalu jalankan ulang aplikasi.</p>}
       </section>

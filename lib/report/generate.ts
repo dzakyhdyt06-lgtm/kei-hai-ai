@@ -1,10 +1,11 @@
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
+import { claudeConfigured, claudeMessage, claudeModel, DEFAULT_MODEL, type Usage } from "@/lib/ai/claudeClient";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { STORAGE_BUCKET, documentTypeLabel, photoCategoryLabel } from "@/lib/labels";
 import { REPORT_SECTIONS, normalizeSections } from "@/lib/report/sections";
 import type { ProjectDocument, ProjectPhoto, ProjectWithType, ReportSection } from "@/lib/types";
 
-export const DEFAULT_MODEL = "claude-sonnet-5-5";
+export { DEFAULT_MODEL };
 const MAX_PHOTOS = 20;
 const MAX_PDFS = 6;
 const MAX_PDF_BYTES = 15 * 1024 * 1024;
@@ -12,7 +13,7 @@ const MAX_PDF_BYTES = 15 * 1024 * 1024;
 const PDF_PRIORITY = ["po", "quotation", "inspection", "drawing", "mtc", "personnel", "kemnaker", "calculation", "calibration", "other"];
 
 export function aiConfigured(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
+  return claudeConfigured();
 }
 
 const SYSTEM = `You write customer-ready Project Completion Reports for PT. Kei Hai Liffoku Engineering (Keihai), an Indonesian fabrication, forklift and field-service company.
@@ -94,6 +95,7 @@ export type GeneratedReport = {
   notes: string[];
   captions: { photo_id: string; title: string; description: string}[];
   model: string;
+  usage: Usage;
 };
 
 type Input = {
@@ -106,10 +108,8 @@ type Input = {
 const day = (d: string | null) => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }) : null;
 
 export async function generateReport({ supabase, project, photos, documents }: Input): Promise<GeneratedReport> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error("ANTHROPIC_API_KEY belum diatur di environment.");
-  const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
-  const client = new Anthropic({ apiKey });
+  if (!claudeConfigured()) throw new Error("ANTHROPIC_API_KEY belum diatur di environment.");
+  const model = claudeModel();
 
   const reportPhotos = photos.filter(p => p.include_in_report && p.category !== "other").slice(0, MAX_PHOTOS);
   const pdfs = documents
@@ -166,14 +166,14 @@ export async function generateReport({ supabase, project, photos, documents }: I
   }
   content.push({ type: "text", text: "Write all ten sections now with the write_report tool. Use only the facts above." });
 
-  const response = await client.messages.create({
+  const { message: response, usage } = await claudeMessage({
     model,
     max_tokens: 16000,
     system: SYSTEM,
     tools: [TOOL],
     tool_choice: { type: "tool", name: TOOL.name },
     messages: [{ role: "user", content }],
-  });
+  }, { timeoutMs: 170_000, attempts: 2 });
 
   const block = response.content.find(b => b.type === "tool_use");
   if (!block || block.type !== "tool_use") throw new Error("AI tidak mengembalikan laporan. Coba lagi.");
@@ -194,5 +194,6 @@ export async function generateReport({ supabase, project, photos, documents }: I
     notes: Array.isArray(out.notes_for_user) ? out.notes_for_user.slice(0, 20) : [],
     captions: (out.photo_captions ?? []).filter(c => known.has(c.photo_id)),
     model,
+    usage,
   };
 }

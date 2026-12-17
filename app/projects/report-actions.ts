@@ -45,7 +45,7 @@ export async function generateReportAction(formData: FormData) {
   const row = {
     sections: result.sections,
     placeholders: findPlaceholders(result.sections.map(s => s.body)),
-    ai_notes: result.notes,
+    ai_notes: [...result.notes, `Pemakaian AI: ${result.usage.input.toLocaleString("id-ID")} token masuk, ${result.usage.output.toLocaleString("id-ID")} token keluar (${result.usage.model}).`],
     reporting_period: result.reportingPeriod,
     generated_by: result.model,
     generated_at: new Date().toISOString(),
