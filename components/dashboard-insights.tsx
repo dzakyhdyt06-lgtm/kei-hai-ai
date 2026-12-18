@@ -1,18 +1,70 @@
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, FileText, Camera, ClipboardList, Activity } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, FileText, Camera, ClipboardList, Activity, Sparkles } from "lucide-react";
 import { statusLabel } from "@/lib/status";
 
-export type DashProject = { id: string; name: string; status: string };
+export type DashProject = { id: string; name: string; status: string; created_at: string };
 export type DashItem = { id: string; project_id: string; required: boolean; status: string };
 export type DashDoc = { id: string; project_id: string; title: string; notes: string | null; checklist_item_id: string | null; created_at: string };
 export type DashPhoto = { id: string; project_id: string; caption_title: string | null; created_at: string };
 export type DashReport = { project_id: string; created_at: string };
 
 const STATUS_COLOR: Record<string, string> = {
-  draft: "#9AA0B4", in_progress: "#25265A", awaiting_review: "#E0A800", completed: "#2E9E5B", archived: "#CDD2E0",
+  draft: "#9AA0B4", in_progress: "#202124", awaiting_review: "#E0A800", completed: "#2E9E5B", archived: "#CDD2E0",
 };
 const OPEN = new Set(["draft", "in_progress", "awaiting_review"]);
 const day = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+
+
+// Progres dokumen wajib per project yang masih berjalan, yang paling kurang di atas.
+function calcProgress(projects: DashProject[], items: DashItem[], docs: DashDoc[]) {
+  const linked = new Set(docs.map(d => d.checklist_item_id).filter(Boolean) as string[]);
+  return projects.filter(p => OPEN.has(p.status)).map(p => {
+    const req = items.filter(i => i.project_id === p.id && i.required);
+    if (!req.length) return null;
+    const done = req.filter(i => i.status === "na" || linked.has(i.id)).length;
+    return { id: p.id, name: p.name, done, total: req.length };
+  }).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => a.done / a.total - b.done / b.total);
+}
+
+// Kartu ringkasan biru (angka + grafik batang project per bulan) dan banner ajakan kuning.
+export function DashboardHero({ projects, items, docs }: { projects: DashProject[]; items: DashItem[]; docs: DashDoc[] }) {
+  const progress = calcProgress(projects, items, docs);
+  const todo = progress.find(p => p.done < p.total);
+  const ready = progress.find(p => p.done === p.total);
+  const cta = !projects.length ? { text: "Buat project pertama dan pilih jenis laporannya, daftar dokumen langsung disiapkan.", href: "/projects/new" }
+    : todo ? { text: `Lengkapi ${todo.total - todo.done} dokumen wajib di ${todo.name}.`, href: `/projects/${todo.id}/documents` }
+    : ready ? { text: `Dokumen wajib ${ready.name} sudah lengkap. Saatnya susun laporan.`, href: `/projects/${ready.id}/report` }
+    : { text: "Pilih jenis laporan di project supaya daftar dokumen yang harus disiapkan muncul.", href: projects[0] ? `/projects/${projects[0].id}/documents` : "/projects/new" };
+
+  const now = new Date();
+  const months = Array.from({ length: 8 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - (7 - i), 1));
+  const bars = months.map(m => ({
+    label: m.toLocaleDateString("id-ID", { month: "short" }),
+    n: projects.filter(p => { const d = new Date(p.created_at); return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth(); }).length,
+  }));
+  const max = Math.max(1, ...bars.map(b => b.n));
+  const thisMonth = bars[bars.length - 1].n;
+  const active = projects.filter(p => p.status === "in_progress").length;
+  const done = projects.filter(p => p.status === "completed").length;
+
+  return <>
+    {projects.length > 0 && <section className="hero">
+      <div className="hero-title">Ringkasan project</div>
+      <div className="hero-metrics">
+        <div className="hero-metric"><small>Total project</small><strong>{projects.length}</strong><span>{thisMonth > 0 ? `+${thisMonth} bulan ini` : "belum ada baru bulan ini"}</span></div>
+        <div className="hero-metric"><small>Dalam proses</small><strong>{active}</strong><span>project aktif</span></div>
+        <div className="hero-metric"><small>Selesai</small><strong>{done}</strong><span>laporan rampung</span></div>
+      </div>
+      <div className="hero-bars" role="img" aria-label={`Project dibuat per bulan: ${bars.map(b => `${b.label} ${b.n}`).join(", ")}`}>
+        {bars.map((b, i) => <div className="hero-bar" key={i} title={`${b.label}: ${b.n} project`}>
+          <i style={{ height: `${Math.max(8, Math.round((b.n / max) * 100))}%`, opacity: b.n ? 0.4 + 0.6 * (i / (bars.length - 1)) : 0.18 }}/>
+          <small>{b.label}</small>
+        </div>)}
+      </div>
+    </section>}
+    <Link href={cta.href} className="cta"><span className="cta-icon"><Sparkles size={18}/></span><span className="cta-text">{cta.text}</span><span className="cta-go"><ArrowRight size={18}/></span></Link>
+  </>;
+}
 
 export function DashboardInsights({ projects, items, docs, photos, reports }: {
   projects: DashProject[]; items: DashItem[]; docs: DashDoc[]; photos: DashPhoto[]; reports: DashReport[];
@@ -28,13 +80,7 @@ export function DashboardInsights({ projects, items, docs, photos, reports }: {
   const stops = counts.map(c => { const from = (acc / total) * 100; acc += c.n; return `${STATUS_COLOR[c.s]} ${from}% ${(acc / total) * 100}%`; }).join(", ");
 
   // 4. Kelengkapan dokumen wajib per project yang masih berjalan
-  const linked = new Set(docs.map(d => d.checklist_item_id).filter(Boolean) as string[]);
-  const progress = projects.filter(p => OPEN.has(p.status)).map(p => {
-    const req = items.filter(i => i.project_id === p.id && i.required);
-    if (!req.length) return null;
-    const done = req.filter(i => i.status === "na" || linked.has(i.id)).length;
-    return { id: p.id, name: p.name, done, total: req.length };
-  }).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => a.done / a.total - b.done / b.total);
+  const progress = calcProgress(projects, items, docs);
 
   // 5. Perlu perhatian: dokumen wajib kurang dan sertifikat mau habis
   const attention: { key: string; text: string; sub: string; href: string; hot: boolean }[] = [];

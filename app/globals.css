@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 /* =========================================================
    KEI HAI AI · Product UI Styleguide
@@ -33,7 +33,7 @@
   --btn-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 -2px 0 rgba(0,0,0,.06) inset, 0 4px 10px rgba(37,38,90,.12);
 }
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(--canvas);-webkit-font-smoothing:antialiased}
+html,body{margin:0;min-height:100%;font-family:'Plus Jakarta Sans','Inter',system-ui,sans-serif;color:var(--text);background:var(--canvas);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit}
 a{color:inherit;text-decoration:none}
 code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:2px 6px;border-radius:6px;box-shadow:var(--inset)}
@@ -456,3 +456,86 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 .activity a{flex-direction:row;align-items:center;gap:10px}
 .act-icon{width:28px;height:28px;border-radius:8px;background:var(--sunken);display:grid;place-items:center;flex:none}
 .act-main{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+
+/* =========================================================
+   Tema pastel: biru kabut, hijau sage, kuning lemon, antrasit, putih mutiara.
+   Kartu bulat besar, tombol hitam, bayangan tipis. Merah Kei Hai tinggal sebagai aksen (garis nama, peringatan).
+   ========================================================= */
+:root{
+  --primary:#202124; --primary-strong:#000; --primary-ink:#fff; --focus:#202124;
+  --canvas:#F7F7FA; --sunken:#EFF1F6; --border:#E6E8EF; --muted-fill:#E6E9F0; --text:#202124; --muted:#6F7480;
+  --mist:#DDE6F0; --sage:#D8E6D2; --lemon:#F1F6B8; --ink:#202124; --brand-red:#D81B24;
+  --warn:#F1F6B8; --warn-ink:#5A5A12; --info:#DDE6F0; --info-ink:#2A4A6B; --error:#FBE3E1; --error-ink:#8A2420;
+  --r-sm:14px; --r-md:24px; --r-lg:32px;
+  --e1:0 1px 2px rgba(32,33,36,.04); --e2:0 2px 14px rgba(32,33,36,.05); --e3:0 12px 32px rgba(32,33,36,.09);
+  --inset:inset 0 0 0 1px var(--border); --btn-shadow:none;
+}
+::selection{background:var(--lemon)}
+:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(32,33,36,.55)!important}
+.brand-name{border-bottom-color:var(--brand-red)}
+.eyebrow{color:#8C97AD}
+.page-title{font-weight:700;font-size:34px;letter-spacing:-1px}
+.panel-title,.group-title{font-weight:700}
+.btn:hover{background:#3A3B3F;box-shadow:none}
+.btn.secondary{background:#fff;box-shadow:inset 0 0 0 1px var(--border)}
+.btn.secondary:hover{background:var(--sunken);box-shadow:inset 0 0 0 1px var(--border)}
+.btn.danger{background:#FBE3E1;color:#8A2420;box-shadow:none}
+.btn.danger:hover{background:#F6CFCB;box-shadow:none}
+.btn:disabled{background:var(--muted-fill);color:#9AA0AE;box-shadow:none}
+.field input,.field select,.field textarea,.photo-form input,.photo-form select,.photo-form textarea,.section-edit textarea{
+  border:1px solid var(--border);background:#fff;box-shadow:none;border-radius:16px}
+.field input:focus,.field select:focus,.field textarea:focus,.photo-form input:focus,.photo-form select:focus,.photo-form textarea:focus,.section-edit textarea:focus{
+  background:#fff;border-color:var(--ink);box-shadow:0 0 0 3px rgba(32,33,36,.08)}
+.tabs{background:var(--sunken);box-shadow:none}
+.tab:hover{background:rgba(32,33,36,.05)}
+.tab.active{background:var(--ink);color:#fff}
+.tab-count{background:rgba(32,33,36,.08);color:#45474B}
+.tab.active .tab-count{background:rgba(255,255,255,.22);color:#fff}
+.pill{box-shadow:none}
+.pill.green{background:var(--sage);color:#2F5A2B}
+.pill.amber{background:var(--lemon);color:#5A5A12}
+.pill.blue{background:var(--mist);color:#2A4A6B}
+.doc-icon,.empty-icon{background:var(--mist);color:var(--ink);box-shadow:none}
+.table tbody tr:hover td{background:var(--canvas)}
+.alert{box-shadow:none}
+.alert.success{background:var(--sage);color:#2F5A2B}
+.alert.info{background:var(--mist);color:#2A4A6B}
+.auth-art:after{border-color:var(--mist);box-shadow:none;opacity:1}
+.checklist-row.missing .checklist-icon{color:var(--brand-red)}
+.checklist-row.ok .checklist-icon{color:#3F7A38}
+.attn a.hot span{color:var(--brand-red)}
+.mobile-item.active{box-shadow:none}
+
+/* Kartu ringkasan: pastel seperti referensi */
+.stats .stat{box-shadow:none;border-radius:var(--r-lg);padding:22px}
+.stats .stat:nth-child(1){background:var(--mist)}
+.stats .stat:nth-child(2){background:var(--sage)}
+.stats .stat:nth-child(3){background:var(--lemon)}
+.stats .stat:nth-child(4){background:#ECECF0}
+.stat-top{color:#4A4F5C}.stat-top svg{color:var(--ink)}
+.stat-note{color:#5A5F6C}
+.stat-value{font-weight:700}
+.section-title{font-weight:700;font-size:20px;letter-spacing:-.4px;margin:6px 0 14px}
+
+/* Dashboard: kartu biru berisi angka dan grafik batang, serta banner kuning */
+.hero{background:var(--mist);border-radius:var(--r-lg);padding:24px 26px 18px;margin-bottom:14px}
+.hero-title{font-weight:700;font-size:14px;color:#3B4A5E}
+.hero-metrics{display:flex;gap:34px;flex-wrap:wrap;margin:14px 0 8px}
+.hero-metric small{display:block;font-size:12px;color:#55637A}
+.hero-metric strong{display:block;font-size:32px;font-weight:700;letter-spacing:-1px;line-height:1.15}
+.hero-metric span{font-size:11px;color:#55637A}
+.hero-bars{display:flex;align-items:flex-end;gap:10px;height:120px;margin-top:12px}
+.hero-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%}
+.hero-bar i{display:block;width:100%;max-width:26px;border-radius:99px;background:linear-gradient(#2B2C30,#B9C4A8)}
+.hero-bar small{font-size:10px;color:#55637A}
+.cta{display:flex;align-items:center;gap:14px;background:var(--lemon);border-radius:var(--r-lg);padding:14px 16px 14px 20px;margin-bottom:22px;color:var(--ink);transition:transform .3s var(--ease-out)}
+.cta:hover{transform:translateY(-2px)}
+.cta-icon{display:grid;place-items:center;flex:none;color:#5A5A12}
+.cta-text{flex:1;font-size:14px;font-weight:600;line-height:1.45}
+.cta-go{width:46px;height:46px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none}
+.cta:hover .cta-go .lucide{transform:translateX(3px)}
+.progress-fill{background:var(--ink)}
+.act-icon{background:var(--mist);color:var(--ink)}
+.donut-hole{background:#fff}
+@media(max-width:720px){.page-title{font-size:26px}.hero{padding:18px}.hero-metrics{gap:22px}.cta-text{font-size:13px}}

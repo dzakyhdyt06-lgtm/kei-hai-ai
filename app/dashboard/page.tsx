@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { FolderKanban, Clock3, FileText, CheckCircle2, Plus, ArrowUpRight } from "lucide-react";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
-import { DashboardInsights, type DashDoc, type DashItem, type DashPhoto, type DashProject, type DashReport } from "@/components/dashboard-insights";
+import { DashboardHero, DashboardInsights, type DashDoc, type DashItem, type DashPhoto, type DashProject, type DashReport } from "@/components/dashboard-insights";
 import { statusLabel, statusPillClass } from "@/lib/status";
 import type { ProjectListItem } from "@/lib/types";
 
@@ -20,7 +20,7 @@ export default async function DashboardPage() {
     supabase.from("projects").select("*",head).eq("status","awaiting_review"),
     supabase.from("projects").select("*",head).eq("status","completed"),
     supabase.rpc("pin_status"),
-    supabase.from("projects").select("id,name,status").limit(500),
+    supabase.from("projects").select("id,name,status,created_at").limit(500),
     supabase.from("project_checklist_items").select("id,project_id,required,status").limit(3000), // gagal diam-diam kalau SQL v5 belum dijalankan
     supabase.from("project_documents").select("id,project_id,title,notes,checklist_item_id,created_at").order("created_at",{ascending:false}).limit(400),
     supabase.from("project_photos").select("id,project_id,caption_title,created_at").order("created_at",{ascending:false}).limit(8),
@@ -36,8 +36,10 @@ export default async function DashboardPage() {
     {label:"Selesai",value:completed||0,note:"Project completed",icon:CheckCircle2},
   ];
   return <AppShell email={user.email||"Owner"} active="dashboard"><div className="content">
-    <div className="page-head"><div><div className="eyebrow">OVERVIEW</div><h1 className="page-title">Dashboard</h1><p className="page-desc">{pin.display_name ? `Hai ${pin.display_name}! ` : "Selamat datang. "}Kelola project dan dokumentasi pekerjaan Anda dari satu tempat.</p></div><Link href="/projects/new" className="btn"><Plus size={15}/> Buat Project</Link></div>
+    <div className="page-head"><div><div className="eyebrow">OVERVIEW</div><h1 className="page-title">{pin.display_name ? `Hai ${pin.display_name},` : "Dashboard"}</h1><p className="page-desc">Ini ringkasan project dan dokumentasi pekerjaan Anda.</p></div><Link href="/projects/new" className="btn"><Plus size={15}/> Buat Project</Link></div>
     {pin.has_pin === false && <Link href="/settings#pin" className="alert info pin-banner">Buat PIN supaya nanti cukup masukkan PIN saat membuka aplikasi, tanpa email dan password →</Link>}
+    <DashboardHero projects={(allP ?? []) as DashProject[]} items={(itemsRes.error ? [] : itemsRes.data ?? []) as DashItem[]} docs={(docRows ?? []) as DashDoc[]}/>
+    <h2 className="section-title">Ringkasan cepat</h2>
     <div className="stats">{stats.map(s=><div className="stat" key={s.label}><div className="stat-top"><span>{s.label}</span><s.icon size={16}/></div><div className="stat-value">{s.value}</div><div className="stat-note">{s.note}</div></div>)}</div>
     <DashboardInsights projects={(allP ?? []) as DashProject[]} items={(itemsRes.error ? [] : itemsRes.data ?? []) as DashItem[]} docs={(docRows ?? []) as DashDoc[]} photos={(photoRows ?? []) as DashPhoto[]} reports={(reportRows ?? []) as DashReport[]}/>
     <section className="panel"><div className="panel-head"><div><div className="panel-title">Project Terbaru</div><div className="subline">Project yang terakhir dibuat atau diperbarui</div></div><Link href="/projects" className="btn secondary">Lihat semua <ArrowUpRight size={14}/></Link></div>
