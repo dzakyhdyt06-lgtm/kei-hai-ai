@@ -545,3 +545,11 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 .checklist-tick:hover:not(:disabled) .lucide{transform:scale(1.15)}
 .checklist-icon form,form.checklist-icon{margin:0}
 .stats a.stat{display:block;color:inherit;text-decoration:none;cursor:pointer}
+
+/* Daftar dokumen: kartu berjajar ke samping, tetap rapi */
+.checklist-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.checklist-row{grid-template-columns:26px 1fr;align-content:start;gap:10px 12px;padding:16px;border-radius:var(--r-md);box-shadow:none;background:var(--canvas)}
+.checklist-title{font-size:14px;line-height:1.35}
+.checklist-actions{grid-column:1 / -1;justify-content:flex-start;max-width:none;margin-top:auto}
+.checklist-row.ok{background:var(--sage)}
+.checklist-row.na{background:var(--sunken)}
