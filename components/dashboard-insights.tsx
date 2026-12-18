@@ -44,7 +44,7 @@ export function DashboardHero({ projects, items, docs }: { projects: DashProject
   }));
   const max = Math.max(1, ...bars.map(b => b.n));
   const thisMonth = bars[bars.length - 1].n;
-  const active = projects.filter(p => p.status === "in_progress").length;
+  const active = projects.filter(p => p.status === "draft" || p.status === "in_progress").length;
   const done = projects.filter(p => p.status === "completed").length;
 
   return <>
@@ -52,7 +52,7 @@ export function DashboardHero({ projects, items, docs }: { projects: DashProject
       <div className="hero-title">Ringkasan project</div>
       <div className="hero-metrics">
         <div className="hero-metric"><small>Total project</small><strong>{projects.length}</strong><span>{thisMonth > 0 ? `+${thisMonth} bulan ini` : "belum ada baru bulan ini"}</span></div>
-        <div className="hero-metric"><small>Dalam proses</small><strong>{active}</strong><span>project aktif</span></div>
+        <div className="hero-metric"><small>Dalam proses</small><strong>{active}</strong><span>sedang dikerjakan</span></div>
         <div className="hero-metric"><small>Selesai</small><strong>{done}</strong><span>laporan rampung</span></div>
       </div>
       <div className="hero-bars" role="img" aria-label={`Project dibuat per bulan: ${bars.map(b => `${b.label} ${b.n}`).join(", ")}`}>

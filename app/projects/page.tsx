@@ -20,7 +20,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   if(!user) redirect("/login");
 
   const q = cleanSearch(params.q ?? "");
-  const status = params.status === "all" || isProjectStatus(params.status ?? "") ? params.status! : "";
+  const status = params.status === "all" || params.status === "open" || isProjectStatus(params.status ?? "") ? params.status! : "";
   const { data: typeRows } = await supabase.from("project_types").select("id,code,name").order("name");
   const types = (typeRows ?? []) as ProjectType[];
   const typeId = types.some(t => t.id === params.type) ? params.type! : "";
@@ -34,6 +34,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   }
   // Default: project yang diarsipkan disembunyikan, kecuali difilter khusus.
   if (status === "") query = query.neq("status", "archived");
+  else if (status === "open") query = query.in("status", ["draft", "in_progress"]);
   else if (status !== "all") query = query.eq("status", status);
   if (typeId) query = query.eq("project_type_id", typeId);
 
@@ -47,7 +48,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
     <form className="filter-bar" action="/projects" method="get" role="search">
       <div className="field search-field"><label htmlFor="q">CARI PROJECT</label><div className="input-icon"><Search size={14}/><input id="q" name="q" type="search" defaultValue={q} placeholder="Nama, customer, lokasi, PO, atau quotation"/></div></div>
-      <div className="field"><label htmlFor="status">STATUS</label><select id="status" name="status" defaultValue={status}><option value="">Aktif (tanpa arsip)</option><option value="all">Semua status</option>{PROJECT_STATUSES.map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></div>
+      <div className="field"><label htmlFor="status">STATUS</label><select id="status" name="status" defaultValue={status}><option value="">Aktif (tanpa arsip)</option><option value="open">Sedang dikerjakan (draft + proses)</option><option value="all">Semua status</option>{PROJECT_STATUSES.map(s=><option key={s} value={s}>{statusLabel(s)}</option>)}</select></div>
       <div className="field"><label htmlFor="type">JENIS</label><select id="type" name="type" defaultValue={typeId}><option value="">Semua jenis</option>{types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
       <div className="filter-actions"><button className="btn" type="submit">Terapkan</button>{filtered&&<Link href="/projects" className="btn secondary">Reset</Link>}</div>
     </form>

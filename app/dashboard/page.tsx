@@ -16,7 +16,7 @@ export default async function DashboardPage() {
   const [{ data: projects }, { count: total }, { count: active }, { count: review }, { count: completed }, { data: pinData }, { data: allP }, itemsRes, { data: docRows }, { data: photoRows }, { data: reportRows }] = await Promise.all([
     supabase.from("projects").select("id,name,customer_name,status,created_at,project_types(name,code)").order("created_at",{ascending:false}).limit(8),
     supabase.from("projects").select("*",head),
-    supabase.from("projects").select("*",head).eq("status","in_progress"),
+    supabase.from("projects").select("*",head).in("status",["draft","in_progress"]),
     supabase.from("projects").select("*",head).eq("status","awaiting_review"),
     supabase.from("projects").select("*",head).eq("status","completed"),
     supabase.rpc("pin_status"),
@@ -31,7 +31,7 @@ export default async function DashboardPage() {
   const pin = (pinData ?? {}) as { has_pin?: boolean; display_name?: string | null };
   const stats = [
     {label:"Total Project",value:total||0,note:"Seluruh project",href:"/projects?status=all"},
-    {label:"Dalam Proses",value:active||0,note:"Project aktif",href:"/projects?status=in_progress"},
+    {label:"Dalam Proses",value:active||0,note:"Sedang dikerjakan",href:"/projects?status=open"},
     {label:"Menunggu Review",value:review||0,note:"Perlu pemeriksaan",href:"/projects?status=awaiting_review"},
     {label:"Selesai",value:completed||0,note:"Project completed",href:"/projects?status=completed"},
   ];
