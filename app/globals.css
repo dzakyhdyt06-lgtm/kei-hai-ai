@@ -544,3 +544,4 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 .checklist-tick:disabled{cursor:default}
 .checklist-tick:hover:not(:disabled) .lucide{transform:scale(1.15)}
 .checklist-icon form,form.checklist-icon{margin:0}
+.stats a.stat{display:block;color:inherit;text-decoration:none;cursor:pointer}
