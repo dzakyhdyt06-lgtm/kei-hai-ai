@@ -21,7 +21,7 @@ function calcProgress(projects: DashProject[], items: DashItem[], docs: DashDoc[
   return projects.filter(p => OPEN.has(p.status)).map(p => {
     const req = items.filter(i => i.project_id === p.id && i.required);
     if (!req.length) return null;
-    const done = req.filter(i => i.status === "na" || linked.has(i.id)).length;
+    const done = req.filter(i => i.status === "na" || i.status === "done" || linked.has(i.id)).length;
     return { id: p.id, name: p.name, done, total: req.length };
   }).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => a.done / a.total - b.done / b.total);
 }

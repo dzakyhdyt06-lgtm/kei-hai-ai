@@ -35,3 +35,7 @@ create policy "owner deletes" on public.project_checklist_items for delete using
 
 grant select, insert, update, delete on public.project_checklist_items to authenticated;
 grant select on public.project_checklist_items to service_role;
+
+-- Status "done" (sudah siap) untuk mencentang item daftar secara manual.
+alter table public.project_checklist_items drop constraint if exists project_checklist_items_status_check;
+alter table public.project_checklist_items add constraint project_checklist_items_status_check check (status in ('pending','done','na'));

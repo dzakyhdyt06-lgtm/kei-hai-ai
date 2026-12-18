@@ -103,7 +103,7 @@ export type ChecklistItem = {
   hint: string | null;
   doc_type: DocumentType;
   required: boolean;
-  status: "pending" | "na";
+  status: "pending" | "done" | "na";
   custom: boolean;
   sort_order: number;
 };

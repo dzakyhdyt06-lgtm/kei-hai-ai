@@ -29,7 +29,7 @@ export default async function DocumentsPage({ params }: { params: Promise<{ id: 
     <ProjectTabs id={p.id} active="documents" counts={{ documents: docs.length }}/>
     {itemError
       ? <div className="alert info">Fitur daftar dokumen belum aktif. Jalankan <code>supabase/schema-v5-checklist.sql</code> di Supabase SQL Editor.</div>
-      : <ChecklistPanel projectId={p.id} userId={user.id} template={p.report_template ?? null} items={items} docs={docs}/>}
+      : <ChecklistPanel projectId={p.id} template={p.report_template ?? null} items={items} docs={docs}/>}
     <DocumentUploader projectId={p.id} userId={user.id}/>
     {error && <div className="alert">{error.message}</div>}
     <section className="panel"><div className="panel-head"><div className="panel-title">Daftar Dokumen <span className="pill">{docs.length}</span></div></div>

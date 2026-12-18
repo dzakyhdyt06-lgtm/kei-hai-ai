@@ -72,3 +72,14 @@ export async function removeChecklistItem(formData: FormData) {
   if (error) throw new Error(error.message);
   done(projectId);
 }
+
+// Menandai item "sudah siap" (atau membatalkannya). Tidak mengubah item yang bertanda tidak berlaku.
+export async function toggleDone(formData: FormData) {
+  const { supabase } = await authed();
+  const projectId = pid(formData), id = iid(formData);
+  const { data } = await supabase.from("project_checklist_items").select("status").eq("id", id).eq("project_id", projectId).maybeSingle();
+  if (!data || data.status === "na") return;
+  const { error } = await supabase.from("project_checklist_items").update({ status: data.status === "done" ? "pending" : "done" }).eq("id", id).eq("project_id", projectId);
+  if (error) throw new Error(error.message);
+  done(projectId);
+}

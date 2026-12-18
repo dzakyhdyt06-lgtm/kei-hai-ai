@@ -1,18 +1,18 @@
 import { CheckCircle2, Circle, ClipboardList, MinusCircle, Trash2, Plus } from "lucide-react";
 import { ConfirmButton, SubmitButton } from "@/components/confirm-button";
 import { TemplatePicker } from "@/components/template-picker";
-import { ChecklistUpload } from "@/components/checklist-upload";
-import { addChecklistItem, applyTemplate, removeChecklistItem, toggleNotApplicable } from "@/app/projects/checklist-actions";
+import { addChecklistItem, applyTemplate, removeChecklistItem, toggleDone, toggleNotApplicable } from "@/app/projects/checklist-actions";
 import { REPORT_TEMPLATES, templateByKey } from "@/lib/checklist-templates";
 import type { ChecklistItem, ProjectDocument } from "@/lib/types";
 
-export function ChecklistPanel({ projectId, userId, template, items, docs }: {
-  projectId: string; userId: string; template: string | null; items: ChecklistItem[]; docs: ProjectDocument[];
+export function ChecklistPanel({ projectId, template, items, docs }: {
+  projectId: string; template: string | null; items: ChecklistItem[]; docs: ProjectDocument[];
 }) {
   const tpl = templateByKey(template);
   const docsOf = (id: string) => docs.filter(d => d.checklist_item_id === id);
   const required = items.filter(i => i.required);
-  const doneCount = required.filter(i => i.status === "na" || docsOf(i.id).length > 0).length;
+  const isDone = (i: ChecklistItem) => i.status === "done" || docsOf(i.id).length > 0;
+  const doneCount = required.filter(i => i.status === "na" || isDone(i)).length;
   const hidden = <input type="hidden" name="project_id" value={projectId}/>;
 
   const picker = <TemplatePicker action={applyTemplate} projectId={projectId} defaultValue={tpl?.key ?? ""} options={REPORT_TEMPLATES.map(t => ({ key: t.key, name: t.name }))}/>;
@@ -21,23 +21,24 @@ export function ChecklistPanel({ projectId, userId, template, items, docs }: {
     <div className="panel-head">
       <div>
         <div className="panel-title"><ClipboardList size={15}/> Daftar Dokumen yang Harus Disiapkan {items.length > 0 && <span className={`pill ${doneCount === required.length ? "green" : "amber"}`}>Wajib {doneCount}/{required.length} lengkap</span>}</div>
-        <div className="subline">{tpl ? `${tpl.name}. ${tpl.description}` : "Pilih jenis laporan, daftar dokumen yang harus lu siapkan langsung terisi."}</div>
+        <div className="subline">{tpl ? `${tpl.name}. ${tpl.description} Klik lingkaran untuk menandai dokumen yang sudah siap.` : "Pilih jenis laporan, daftar dokumen yang harus lu siapkan langsung terisi."}</div>
       </div>
     </div>
     {!items.length ? picker : <>
       <div className="checklist-list">
         {items.map(i => {
           const linked = docsOf(i.id);
-          const state = i.status === "na" ? "na" : linked.length ? "ok" : "missing";
+          const state = i.status === "na" ? "na" : isDone(i) ? "ok" : "missing";
           return <div key={i.id} className={`checklist-row ${state}`}>
-            <span className="checklist-icon">{state === "ok" ? <CheckCircle2 size={18}/> : state === "na" ? <MinusCircle size={18}/> : <Circle size={18}/>}</span>
+            {state === "na" ? <span className="checklist-icon"><MinusCircle size={18}/></span>
+              : <form action={toggleDone} className="checklist-icon">{hidden}<input type="hidden" name="item_id" value={i.id}/>
+                  <button type="submit" className="checklist-tick" disabled={linked.length > 0} title={linked.length ? "Sudah ada dokumen terhubung" : state === "ok" ? "Batalkan centang" : "Tandai sudah siap"}>{state === "ok" ? <CheckCircle2 size={18}/> : <Circle size={18}/>}</button></form>}
             <div className="checklist-main">
               <div className="checklist-title">{i.label} <span className={`pill ${i.required ? "blue" : ""}`}>{i.required ? "Wajib" : "Kalau ada"}</span>{i.status === "na" && <span className="pill">Tidak berlaku</span>}</div>
               {i.hint && <div className="subline">{i.hint}</div>}
               {linked.length > 0 && <div className="subline checklist-files">{linked.map(d => d.file_name).join(" · ")}</div>}
             </div>
             <div className="checklist-actions">
-              <ChecklistUpload projectId={projectId} userId={userId} itemId={i.id} docType={i.doc_type}/>
               <form action={toggleNotApplicable}>{hidden}<input type="hidden" name="item_id" value={i.id}/>
                 <SubmitButton className="btn secondary small" pendingText="…">{i.status === "na" ? "Berlaku lagi" : "Tidak berlaku"}</SubmitButton></form>
               <form action={removeChecklistItem}>{hidden}<input type="hidden" name="item_id" value={i.id}/>
