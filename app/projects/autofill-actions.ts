@@ -82,7 +82,7 @@ export async function autoFillDocument(projectId: string, docId: string, setType
 }
 
 // Membaca sampai 4 foto sekaligus dan mengisi caption yang masih kosong.
-export async function autoFillPhotos(projectId: string, photoIds: string[]): Promise<AutoFillResult> {
+export async function autoFillPhotos(projectId: string, photoIds: string[], setCategory = false): Promise<AutoFillResult> {
   const supabase = await authed();
   const ids = photoIds.filter(i => UUID_RE.test(i)).slice(0, 4);
   if (!UUID_RE.test(projectId) || !ids.length) return { ok: false, message: "ID tidak valid." };
@@ -109,6 +109,8 @@ export async function autoFillPhotos(projectId: string, photoIds: string[]): Pro
     const t = clip(o.caption_title, 60), d = clip(o.caption_desc, 200);
     if (t && !ordered[i].caption_title) patch.caption_title = t;
     if (d && !ordered[i].caption_desc) patch.caption_desc = d;
+    const cat = clip(o.category, 20);
+    if (setCategory && ["site", "workshop", "before", "after", "tools", "other"].includes(cat)) patch.category = cat;
     if (Object.keys(patch).length) await supabase.from("project_photos").update(patch).eq("id", ordered[i].id).eq("project_id", projectId);
   }
   revalidatePath(`/projects/${projectId}/photos`);

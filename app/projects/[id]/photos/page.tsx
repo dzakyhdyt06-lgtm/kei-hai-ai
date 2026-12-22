@@ -2,8 +2,9 @@ import { ImageOff, MapPin, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { ProjectHeader, ProjectTabs } from "@/components/project-tabs";
 import { PhotoUploader } from "@/components/photo-uploader";
-import { ConfirmButton, SubmitButton } from "@/components/confirm-button";
-import { deletePhoto, updatePhoto } from "@/app/projects/file-actions";
+import { ConfirmButton } from "@/components/confirm-button";
+import { CategorySelect } from "@/components/category-select";
+import { deletePhoto } from "@/app/projects/file-actions";
 import { loadProject } from "@/lib/projects";
 import { PHOTO_CATEGORIES, STORAGE_BUCKET } from "@/lib/labels";
 import type { ProjectPhoto } from "@/lib/types";
@@ -26,7 +27,7 @@ export default async function PhotosPage({ params }: { params: Promise<{ id: str
   const urlOf = new Map(signed.filter(s => s.path && s.signedUrl).map(s => [s.path as string, s.signedUrl]));
 
   return <AppShell email={user.email || "Owner"} active="projects"><div className="content">
-    <ProjectHeader id={p.id} name={p.name} eyebrow="DOKUMENTASI FOTO" sub={`${photos.length} foto · dikelompokkan per kategori sesuai bagian laporan`}/>
+    <ProjectHeader id={p.id} name={p.name} eyebrow="DOKUMENTASI FOTO" sub={`${photos.length} foto · kategori dan caption dibuat AI otomatis`}/>
     <ProjectTabs id={p.id} active="photos" counts={{ photos: photos.length }}/>
     <PhotoUploader projectId={p.id} userId={user.id}/>
     {error && <div className="alert">{error.message}</div>}
@@ -50,14 +51,10 @@ export default async function PhotosPage({ params }: { params: Promise<{ id: str
                   ? <a href={`https://www.google.com/maps?q=${ph.latitude},${ph.longitude}`} target="_blank" rel="noreferrer" className="gps"><MapPin size={11}/>{ph.latitude.toFixed(5)}, {ph.longitude.toFixed(5)}</a>
                   : <span className="muted">Tanpa GPS</span>}
               </div>
-              <form action={updatePhoto} className="photo-form">
-                <input type="hidden" name="project_id" value={p.id}/><input type="hidden" name="photo_id" value={ph.id}/>
-                <select name="category" defaultValue={ph.category} aria-label="Kategori">{PHOTO_CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
-                <input name="caption_title" defaultValue={ph.caption_title ?? ""} placeholder="Judul (mis. Shell Fit-up)" maxLength={60} aria-label="Judul caption"/>
-                <textarea name="caption_desc" defaultValue={ph.caption_desc ?? ""} placeholder="Keterangan singkat apa yang terlihat" maxLength={200} rows={2} aria-label="Keterangan"/>
-                <label className="check small"><input type="checkbox" name="include_in_report" defaultChecked={ph.include_in_report}/> Masukkan ke laporan</label>
-                <div className="photo-actions"><SubmitButton className="btn secondary small" pendingText="…">Simpan</SubmitButton></div>
-              </form>
+              <div className="photo-caption">
+                {ph.caption_title ? <><strong>{ph.caption_title}</strong><span>{ph.caption_desc}</span></> : <span className="muted">Caption dibuat AI saat laporan digenerate.</span>}
+              </div>
+              <CategorySelect projectId={p.id} photoId={ph.id} value={ph.category}/>
               <form action={deletePhoto} className="photo-delete">
                 <input type="hidden" name="project_id" value={p.id}/><input type="hidden" name="photo_id" value={ph.id}/>
                 <ConfirmButton message="Hapus foto ini secara permanen?" className="btn danger small" title="Hapus foto"><Trash2 size={13}/></ConfirmButton>

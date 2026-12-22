@@ -2,10 +2,10 @@ import Link from "next/link";
 import { Info, Camera, FileText, BrainCircuit } from "lucide-react";
 
 const TABS = [
-  { key: "overview", label: "Ringkasan", href: "", icon: Info },
+  { key: "overview", label: "Kumpulkan", href: "", icon: Info },
   { key: "photos", label: "Foto", href: "/photos", icon: Camera },
   { key: "documents", label: "Dokumen", href: "/documents", icon: FileText },
-  { key: "report", label: "Laporan AI", href: "/report", icon: BrainCircuit },
+  { key: "report", label: "Laporan", href: "/report", icon: BrainCircuit },
 ] as const;
 
 export type ProjectTabKey = (typeof TABS)[number]["key"];

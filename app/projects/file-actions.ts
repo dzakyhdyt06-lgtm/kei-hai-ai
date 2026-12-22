@@ -77,3 +77,14 @@ export async function deleteDocument(formData: FormData) {
   revalidatePath(`/projects/${projectId}/documents`);
   revalidatePath(`/projects/${projectId}`);
 }
+
+// Mengubah kategori foto saja (caption dan pengaturan lain tidak disentuh).
+export async function setPhotoCategory(formData: FormData) {
+  const supabase = await authed();
+  const { projectId, id } = ids(formData, "photo_id");
+  const category = String(formData.get("category") || "");
+  if (!PHOTO_CATEGORIES.some(c => c.value === category)) throw new Error("Kategori tidak valid");
+  const { error } = await supabase.from("project_photos").update({ category }).eq("id", id).eq("project_id", projectId);
+  if (error) throw new Error(error.message);
+  revalidatePath(`/projects/${projectId}/photos`);
+}

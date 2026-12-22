@@ -37,7 +37,7 @@ function readProjectFields(formData: FormData) {
 }
 
 function validateFields(fields: ReturnType<typeof readProjectFields>): string | null {
-  if (!fields.name || !fields.project_type_name) return "Nama dan jenis project wajib diisi.";
+  if (!fields.name || !fields.project_type_name) return "Nama project dan jenis laporan wajib diisi.";
   if (fields.start_date && fields.target_end_date && fields.target_end_date < fields.start_date) {
     return "Target selesai tidak boleh lebih awal dari tanggal mulai.";
   }
@@ -71,6 +71,8 @@ export async function createProject(formData: FormData) {
   const user = await getAuthUser(supabase);
   if (!user) redirect("/login");
   const fields = readProjectFields(formData);
+  const tpl = templateByKey(String(formData.get("report_template") || ""));
+  if (!fields.project_type_name && tpl) fields.project_type_name = tpl.name; // jenis project mengikuti jenis laporan
   const invalid = validateFields(fields);
   if (invalid) redirect("/projects/new?error=" + encodeURIComponent(invalid));
   const type = await resolveProjectType(supabase, fields.project_type_name);
@@ -82,7 +84,6 @@ export async function createProject(formData: FormData) {
     .single();
   if (error) redirect("/projects/new?error=" + encodeURIComponent(error.message));
   // Jenis laporan dipilih di awal: daftar dokumennya langsung disiapkan. Gagal di sini tidak membatalkan project.
-  const tpl = templateByKey(String(formData.get("report_template") || ""));
   if (tpl) { try { await insertTemplateItems(supabase, user.id, data.id as string, tpl); } catch { /* bisa dipilih lagi dari tab Dokumen */ } }
   revalidatePath("/dashboard");
   revalidatePath("/projects");

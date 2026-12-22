@@ -6,8 +6,7 @@ import { Camera, ImagePlus, MapPin, Loader2, CheckCircle2, XCircle } from "lucid
 import { createClient } from "@/lib/supabase/client";
 import { prepareImage, getCurrentPosition } from "@/lib/image";
 import { readExif } from "@/lib/exif";
-import { PHOTO_CATEGORIES, STORAGE_BUCKET } from "@/lib/labels";
-import type { PhotoCategory } from "@/lib/types";
+import { STORAGE_BUCKET } from "@/lib/labels";
 import { autoFillPhotos } from "@/app/projects/autofill-actions";
 
 type Item = { name: string; state: "waiting" | "uploading" | "done" | "error"; message?: string };
@@ -16,7 +15,6 @@ export function PhotoUploader({ projectId, userId }: { projectId: string; userId
   const router = useRouter();
   const galleryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
-  const [category, setCategory] = useState<PhotoCategory>("site");
   const [useDeviceGps, setUseDeviceGps] = useState(true);
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
@@ -63,7 +61,7 @@ export function PhotoUploader({ projectId, userId }: { projectId: string; userId
           project_id: projectId,
           owner_id: userId,
           storage_path: path,
-          category,
+          category: "site", // kategori sebenarnya ditentukan AI setelah foto dibaca
           taken_at: takenAt.toISOString(),
           width: img.width || null,
           height: img.height || null,
@@ -85,10 +83,10 @@ export function PhotoUploader({ projectId, userId }: { projectId: string; userId
     }
     // Caption foto diisi otomatis oleh AI (4 foto per panggilan). Caption yang sudah ada tidak ditimpa.
     if (newIds.length) {
-      setNotice("Membaca foto untuk caption otomatis…");
+      setNotice("Membaca foto (kategori dan caption otomatis)…");
       let failed = "";
       for (let i = 0; i < newIds.length; i += 4) {
-        const r = await autoFillPhotos(projectId, newIds.slice(i, i + 4));
+        const r = await autoFillPhotos(projectId, newIds.slice(i, i + 4), true);
         if (!r.ok) { failed = r.reason === "no_key" ? "Foto tersimpan. Caption otomatis belum aktif (kunci AI belum dipasang)." : `Foto tersimpan. ${r.message ?? "Caption belum terisi otomatis."}`; break; }
       }
       setNotice(failed);
@@ -102,12 +100,6 @@ export function PhotoUploader({ projectId, userId }: { projectId: string; userId
   return <section className="panel uploader">
     <div className="panel-head"><div><div className="panel-title">Upload Foto</div><div className="subline">Foto otomatis diperkecil (maks. 2000 px). Lokasi diambil dari GPS di foto, atau dari HP Anda.</div></div></div>
     <div className="uploader-row">
-      <div className="field"><label htmlFor="photo-category">KATEGORI</label>
-        <select id="photo-category" value={category} onChange={e => setCategory(e.target.value as PhotoCategory)} disabled={busy}>
-          {PHOTO_CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-        </select>
-        <span className="hint">{PHOTO_CATEGORIES.find(c => c.value === category)?.hint}</span>
-      </div>
       <label className="check"><input type="checkbox" checked={useDeviceGps} onChange={e => setUseDeviceGps(e.target.checked)} disabled={busy}/><MapPin size={14}/> Pakai lokasi HP jika foto tidak punya GPS</label>
     </div>
     <div className="uploader-actions">

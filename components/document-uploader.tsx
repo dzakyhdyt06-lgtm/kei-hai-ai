@@ -4,8 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { DOCUMENT_TYPES, STORAGE_BUCKET } from "@/lib/labels";
-import type { DocumentType } from "@/lib/types";
+import { STORAGE_BUCKET } from "@/lib/labels";
 import { safeName } from "@/lib/files";
 import { autoFillDocument } from "@/app/projects/autofill-actions";
 
@@ -17,8 +16,6 @@ type Item = { name: string; state: "uploading" | "reading" | "done" | "error"; m
 export function DocumentUploader({ projectId, userId }: { projectId: string; userId: string }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [docType, setDocType] = useState<DocumentType | "auto">("auto");
-  const [reference, setReference] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -39,8 +36,8 @@ export function DocumentUploader({ projectId, userId }: { projectId: string; use
         if (up.error) throw new Error(up.error.message);
         const title = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || f.name;
         const ins = await supabase.from("project_documents").insert({
-          project_id: projectId, owner_id: userId, storage_path: path, doc_type: docType === "auto" ? "other" : docType,
-          title, reference_no: reference.trim() || null, file_name: f.name, mime_type: f.type || null, size_bytes: f.size,
+          project_id: projectId, owner_id: userId, storage_path: path, doc_type: "other",
+          title, file_name: f.name, mime_type: f.type || null, size_bytes: f.size,
         }).select("id").single();
         if (ins.error) {
           await supabase.storage.from(STORAGE_BUCKET).remove([path]);
@@ -49,7 +46,7 @@ export function DocumentUploader({ projectId, userId }: { projectId: string; use
         ok++;
         // Baca isi dokumen dengan AI: jenis, judul, nomor referensi, dan catatan terisi sendiri.
         set({ state: "reading", message: "Membaca isi dokumen…" });
-        const fill = await autoFillDocument(projectId, ins.data!.id as string, docType === "auto");
+        const fill = await autoFillDocument(projectId, ins.data!.id as string, true);
         set(fill.ok ? { state: "done", message: undefined } : { state: "done", message: fill.reason === "no_key" ? "Tersimpan. Pembacaan otomatis belum aktif (kunci AI belum dipasang)." : `Tersimpan. ${fill.message ?? "Belum terbaca otomatis, isi manual."}` });
       } catch (e) {
         set({ state: "error", message: e instanceof Error ? e.message : "Gagal upload" });
@@ -57,22 +54,11 @@ export function DocumentUploader({ projectId, userId }: { projectId: string; use
     }
     setBusy(false);
     if (inputRef.current) inputRef.current.value = "";
-    if (ok) { setReference(""); router.refresh(); }
+    if (ok) router.refresh();
   }
 
   return <section className="panel uploader">
     <div className="panel-head"><div><div className="panel-title">Upload Dokumen</div><div className="subline">PDF, gambar, Word, Excel, atau drawing. Maksimal 25 MB per file. File asli disimpan tanpa diubah.</div></div></div>
-    <div className="uploader-row">
-      <div className="field"><label htmlFor="doc-type">JENIS DOKUMEN</label>
-        <select id="doc-type" value={docType} onChange={e => setDocType(e.target.value as DocumentType | "auto")} disabled={busy}>
-          <option value="auto">Otomatis (dibaca AI)</option>
-          {DOCUMENT_TYPES.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
-        </select>
-      </div>
-      <div className="field"><label htmlFor="doc-ref">NOMOR / REFERENSI (OPSIONAL)</label>
-        <input id="doc-ref" value={reference} onChange={e => setReference(e.target.value)} placeholder="Mis. PO-2026-0145" disabled={busy}/>
-      </div>
-    </div>
     <div className="uploader-actions">
       <button type="button" className="btn" disabled={busy} onClick={() => inputRef.current?.click()}>{busy ? <Loader2 size={15} className="spin"/> : <Upload size={15}/>} Pilih File</button>
       <input ref={inputRef} type="file" accept={ACCEPT} multiple hidden onChange={e => upload(e.target.files)}/>
