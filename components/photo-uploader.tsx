@@ -7,7 +7,6 @@ import { createClient } from "@/lib/supabase/client";
 import { prepareImage, getCurrentPosition } from "@/lib/image";
 import { readExif } from "@/lib/exif";
 import { STORAGE_BUCKET } from "@/lib/labels";
-import { autoFillPhotos } from "@/app/projects/autofill-actions";
 
 type Item = { name: string; state: "waiting" | "uploading" | "done" | "error"; message?: string };
 
@@ -41,7 +40,6 @@ export function PhotoUploader({ projectId, userId }: { projectId: string; userId
 
     const supabase = createClient();
     let ok = 0;
-    const newIds: string[] = [];
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       setItem(i, { state: "uploading" });
@@ -80,21 +78,10 @@ export function PhotoUploader({ projectId, userId }: { projectId: string; userId
           throw new Error(ins.error.message);
         }
         ok++;
-        if (ins.data?.id) newIds.push(ins.data.id);
         setItem(i, { state: "done" });
       } catch (e) {
         setItem(i, { state: "error", message: e instanceof Error ? e.message : "Gagal upload" });
       }
-    }
-    // Caption foto diisi otomatis oleh AI (4 foto per panggilan). Caption yang sudah ada tidak ditimpa.
-    if (newIds.length) {
-      setNotice("Membaca foto (kategori dan caption otomatis)…");
-      let failed = "";
-      for (let i = 0; i < newIds.length; i += 4) {
-        const r = await autoFillPhotos(projectId, newIds.slice(i, i + 4), true);
-        if (!r.ok) { failed = r.reason === "no_key" ? "Foto tersimpan. Caption otomatis belum aktif (kunci AI belum dipasang)." : `Foto tersimpan. ${r.message ?? "Caption belum terisi otomatis."}`; break; }
-      }
-      setNotice(failed);
     }
     setBusy(false);
     if (galleryRef.current) galleryRef.current.value = "";

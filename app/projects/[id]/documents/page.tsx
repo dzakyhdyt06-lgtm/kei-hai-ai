@@ -25,7 +25,7 @@ export default async function DocumentsPage({ params }: { params: Promise<{ id: 
   ));
 
   return <AppShell email={user.email || "Owner"} active="projects"><div className="content">
-    <ProjectHeader id={p.id} name={p.name} eyebrow="DOKUMEN PROJECT" sub="Unggah saja. AI membaca jenis dan isinya otomatis, tanpa perlu mengisi keterangan."/>
+    <ProjectHeader id={p.id} name={p.name} eyebrow="DOKUMEN PROJECT" sub="Unggah saja, tanpa perlu mengisi keterangan. AI baru membaca saat Generate laporan."/>
     <ProjectTabs id={p.id} active="documents" counts={{ documents: docs.length }}/>
     {itemError
       ? <div className="alert info">Fitur daftar dokumen belum aktif. Jalankan <code>supabase/schema-v5-checklist.sql</code> di Supabase SQL Editor.</div>

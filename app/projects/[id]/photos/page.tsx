@@ -27,7 +27,7 @@ export default async function PhotosPage({ params }: { params: Promise<{ id: str
   const urlOf = new Map(signed.filter(s => s.path && s.signedUrl).map(s => [s.path as string, s.signedUrl]));
 
   return <AppShell email={user.email || "Owner"} active="projects"><div className="content">
-    <ProjectHeader id={p.id} name={p.name} eyebrow="DOKUMENTASI FOTO" sub={`${photos.length} foto · kategori dan caption dibuat AI otomatis`}/>
+    <ProjectHeader id={p.id} name={p.name} eyebrow="DOKUMENTASI FOTO" sub={`${photos.length} foto · kategori dan caption dibuat AI saat Generate laporan`}/>
     <ProjectTabs id={p.id} active="photos" counts={{ photos: photos.length }}/>
     <PhotoUploader projectId={p.id} userId={user.id}/>
     {error && <div className="alert">{error.message}</div>}

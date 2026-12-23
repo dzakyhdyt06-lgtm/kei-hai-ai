@@ -40,7 +40,7 @@ export default async function ProjectDetailPage({params, searchParams}:{params:P
     <ProjectTabs id={p.id} active="overview" counts={{ photos: photos ?? 0, documents: docs ?? 0 }}/>
     {saved&&<div className="alert success">Perubahan project berhasil disimpan.</div>}
     <section className="step">
-      <div className="step-head"><span className="step-no">1</span><div><h2>Kumpulkan dokumen dan foto</h2><p>Unggah saja. AI membaca jenis dan isinya otomatis, tidak ada yang perlu diisi.</p></div></div>
+      <div className="step-head"><span className="step-no">1</span><div><h2>Kumpulkan dokumen dan foto</h2><p>Unggah saja, tidak ada yang perlu diisi. AI baru bekerja saat lu tekan Generate laporan.</p></div></div>
       {itemsRes.error
         ? <div className="alert info">Daftar dokumen belum aktif. Jalankan <code>supabase/schema-v5-checklist.sql</code> di Supabase SQL Editor.</div>
         : <ChecklistPanel projectId={p.id} template={p.report_template ?? null} items={items} docs={documents}/>}
