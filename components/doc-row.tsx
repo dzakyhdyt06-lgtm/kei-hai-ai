@@ -29,7 +29,13 @@ export function DocRow({ previewUrl, kind, title, children }: Props) {
     setPos(null);
   }
 
-  return <div ref={ref} className="doc-row doc-simple" onMouseEnter={enter} onMouseLeave={leave}>
+  // Klik baris membuka dokumen di tab baru (kecuali yang diklik tombol unduh atau hapus).
+  function open(e: React.MouseEvent) {
+    if (!canPreview || (e.target as HTMLElement).closest("a,button,form")) return;
+    window.open(previewUrl!, "_blank", "noopener");
+  }
+
+  return <div ref={ref} className={`doc-row doc-simple${canPreview ? " clickable" : ""}`} onMouseEnter={enter} onMouseLeave={leave} onClick={open}>
     {children}
     {pos && previewUrl && <div className="doc-popup" style={{ left: pos.left, top: pos.top, width: pos.w, height: pos.h }} aria-hidden>
       {kind === "pdf"
