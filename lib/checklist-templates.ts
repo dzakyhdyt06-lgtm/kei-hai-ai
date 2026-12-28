@@ -35,7 +35,6 @@ export const REPORT_TEMPLATES: ReportTemplate[] = [
       { key: "drawing", label: "Drawing / gambar teknik", docType: "drawing", required: true },
       { key: "jsea", label: "JSEA", docType: "other", required: true },
       { key: "flowchart", label: "Work flowchart", docType: "other", required: true },
-      { key: "ppe", label: "APD dan kontrol kerja", docType: "other", required: true, hint: "Personal Protective Equipment and Work Controls." },
       { key: "mtc", label: "MTC semua material (plat, pipa, flange)", docType: "mtc", required: true },
       { key: "welder", label: "Sertifikat juru las + lisensi K3", docType: "personnel", required: true },
       { key: "confined", label: "Sertifikat confined space", docType: "personnel", required: false, hint: "Kalau ada kerja di dalam tank." },
