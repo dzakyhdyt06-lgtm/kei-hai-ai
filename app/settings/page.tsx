@@ -34,9 +34,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <Link href="/reset-password" className="btn secondary" style={{marginTop:16}}>Ganti password</Link>
       </section>
       <section className="panel" id="pin"><div className="panel-title"><LockKeyhole size={15}/> PIN & Sapaan</div>
-        <p className="subline" style={{margin:"6px 0 14px"}}>{pin.has_pin
-          ? "PIN aktif. Saat aplikasi dibuka (atau setelah 30 menit tidak dipakai) cukup masukkan PIN, tanpa email dan password."
-          : "Buat PIN 4–6 angka supaya saat membuka aplikasi cukup masukkan PIN, tanpa email dan password."}</p>
+        <p className="subline" style={{margin:"6px 0 14px"}}>"Kunci PIN sedang dimatikan: aplikasi langsung terbuka setelah login, tanpa PIN. Kolom sapaan di bawah tetap berfungsi."</p>
         {q.pin_saved && <div className="alert success">{q.pin_saved}</div>}
         {q.pin_error && <div className="alert">{q.pin_error}</div>}
         <form action={savePinAction} className="pin-form">
