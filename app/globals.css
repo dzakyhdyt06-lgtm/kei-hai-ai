@@ -583,3 +583,9 @@ code{font:11px ui-monospace,Consolas,monospace;background:var(--sunken);padding:
 .photo-thumb{display:block;aspect-ratio:auto;min-height:120px}
 .photo-thumb img{position:static;inset:auto;width:100%;height:auto;object-fit:contain}
 .photo-card:hover .photo-thumb img{transform:none}
+
+/* Pop up pratinjau dokumen saat kursor di atas baris */
+.doc-popup{position:fixed;z-index:60;background:#fff;border-radius:18px;box-shadow:0 18px 50px rgba(32,33,36,.22);overflow:hidden;pointer-events:none;border:1px solid rgba(32,33,36,.08)}
+.doc-popup iframe{width:100%;height:100%;border:0;background:#fff}
+.doc-popup img{width:100%;height:100%;object-fit:contain;background:#F7F7FA}
+.doc-row:hover{transform:none}

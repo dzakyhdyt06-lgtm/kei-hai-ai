@@ -3,6 +3,7 @@ import { AppShell } from "@/components/app-shell";
 import { ProjectHeader, ProjectTabs } from "@/components/project-tabs";
 import { DocumentUploader } from "@/components/document-uploader";
 import { ChecklistPanel } from "@/components/checklist-panel";
+import { DocRow } from "@/components/doc-row";
 import { ConfirmButton } from "@/components/confirm-button";
 import { deleteDocument } from "@/app/projects/file-actions";
 import { loadProject } from "@/lib/projects";
@@ -23,6 +24,12 @@ export default async function DocumentsPage({ params }: { params: Promise<{ id: 
   const links = await Promise.all(docs.map(d =>
     supabase.storage.from(STORAGE_BUCKET).createSignedUrl(d.storage_path, 3600, { download: d.file_name }).then(r => r.data?.signedUrl ?? null)
   ));
+  // Pratinjau saat kursor mendekat: link tanpa paksa-unduh, hanya untuk PDF dan gambar.
+  const kindOf = (d: ProjectDocument): "pdf" | "image" | null =>
+    d.mime_type === "application/pdf" || /\.pdf$/i.test(d.file_name) ? "pdf" : /^image\/(jpeg|png|webp|gif)$/.test(d.mime_type ?? "") ? "image" : null;
+  const previews = await Promise.all(docs.map(d => kindOf(d)
+    ? supabase.storage.from(STORAGE_BUCKET).createSignedUrl(d.storage_path, 3600).then(r => r.data?.signedUrl ?? null)
+    : Promise.resolve(null)));
 
   return <AppShell email={user.email || "Owner"} active="projects"><div className="content">
     <ProjectHeader id={p.id} name={p.name} eyebrow="DOKUMEN PROJECT" sub="Unggah saja, tanpa perlu mengisi keterangan. AI baru membaca saat Generate laporan."/>
@@ -34,7 +41,7 @@ export default async function DocumentsPage({ params }: { params: Promise<{ id: 
     {error && <div className="alert">{error.message}</div>}
     <section className="panel"><div className="panel-head"><div className="panel-title">Dokumen Terunggah <span className="pill">{docs.length}</span></div></div>
       {docs.length ? <div className="doc-list">
-        {docs.map((d, i) => <div key={d.id} className="doc-row doc-simple">
+        {docs.map((d, i) => <DocRow key={d.id} previewUrl={previews[i]} kind={kindOf(d)} title={d.title}>
           <div className="doc-icon"><FileText size={18}/></div>
           <div className="doc-info"><div className="doc-title">{d.title}</div>
             <div className="subline">{d.file_name} · {formatBytes(d.size_bytes)}{d.reference_no ? ` · No. ${d.reference_no}` : ""}</div></div>
@@ -45,7 +52,7 @@ export default async function DocumentsPage({ params }: { params: Promise<{ id: 
               <ConfirmButton message={`Hapus "${d.title}" secara permanen?`} className="btn danger small" title="Hapus dokumen"><Trash2 size={13}/></ConfirmButton>
             </form>
           </div>
-        </div>)}
+        </DocRow>)}
       </div> : <div className="empty"><div className="empty-icon"><FileText size={22}/></div><strong>Belum ada dokumen</strong><p>Upload PO, quotation, drawing, MTC, atau sertifikat. AI membaca jenis dan isinya otomatis.</p></div>}
     </section>
   </div></AppShell>;
