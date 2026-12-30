@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { officeToText, OFFICE_EXT } from "@/lib/ai/officeText";
-import { claudeConfigured, claudeMessage, claudeModel, DEFAULT_MODEL, type Usage } from "@/lib/ai/claudeClient";
+import { AiError, claudeConfigured, claudeMessage, claudeModel, DEFAULT_MODEL, toAiError, type Usage } from "@/lib/ai/claudeClient";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { STORAGE_BUCKET, documentTypeLabel, photoCategoryLabel } from "@/lib/labels";
 import { REPORT_SECTIONS, normalizeSections } from "@/lib/report/sections";
@@ -10,6 +10,9 @@ export { DEFAULT_MODEL };
 const MAX_PHOTOS = 20;
 const MAX_PDFS = 6;
 const MAX_PDF_BYTES = 15 * 1024 * 1024;
+// Yang dikirim utuh ke penulis laporan dibatasi supaya permintaan tidak ditolak (ukuran dan jumlah halaman). Isi dokumen lain sudah ada di daftar dokumen dari hasil bacaan sebelumnya.
+const MAX_SEND_PDF_BYTES = 6 * 1024 * 1024;
+const MAX_SEND_TOTAL_BYTES = 14 * 1024 * 1024;
 // Dokumen yang paling berguna dibaca langsung oleh AI, urut prioritas.
 const PDF_PRIORITY = ["po", "quotation", "inspection", "drawing", "mtc", "personnel", "kemnaker", "calculation", "calibration", "other"];
 
@@ -115,9 +118,10 @@ export async function generateReport({ supabase, project, photos, documents }: I
   // Foto yang sudah punya caption (dibaca Haiku saat upload) tidak dikirim ulang sebagai gambar ke Sonnet, supaya hemat.
   const reportPhotos = photos.filter(p => p.include_in_report && p.category !== "other" && !(p.caption_title && p.caption_desc)).slice(0, MAX_PHOTOS);
   const pdfs = documents
-    .filter(d => (d.mime_type === "application/pdf" || /\.pdf$/i.test(d.file_name)) && (d.size_bytes ?? 0) <= MAX_PDF_BYTES)
+    .filter(d => (d.mime_type === "application/pdf" || /\.pdf$/i.test(d.file_name)) && (d.size_bytes ?? 0) <= MAX_SEND_PDF_BYTES)
     .sort((a, b) => PDF_PRIORITY.indexOf(a.doc_type) - PDF_PRIORITY.indexOf(b.doc_type))
-    .slice(0, MAX_PDFS);
+    .slice(0, MAX_PDFS)
+    .reduce<ProjectDocument[]>((acc, d) => (acc.reduce((n, x) => n + (x.size_bytes ?? 0), 0) + (d.size_bytes ?? 0) <= MAX_SEND_TOTAL_BYTES ? [...acc, d] : acc), []);
   const docImages = documents.filter(d => /^image\/(jpeg|png|webp|gif)$/.test(d.mime_type ?? "")).slice(0, 4);
 
   const sign = async (paths: string[]) => {
@@ -161,6 +165,7 @@ export async function generateReport({ supabase, project, photos, documents }: I
   const content: Anthropic.ContentBlockParam[] = [
     { type: "text", text: `PROJECT DATA (entered by the user):\n${JSON.stringify(projectData, null, 2)}\n\nDOCUMENT REGISTER:\n${JSON.stringify(documentRegister, null, 2)}\n\nPHOTO LIST:\n${JSON.stringify(photoList, null, 2)}${checklist.length ? `\n\nREQUIRED DOCUMENT CHECKLIST (what the user planned to prepare for this report type):\n${JSON.stringify(checklist, null, 2)}` : ""}` },
   ];
+  const docStart = content.length;
   for (const d of pdfs) {
     const url = urls.get(d.storage_path);
     if (url) content.push({ type: "text", text: `Document: ${documentTypeLabel(d.doc_type)} — "${d.title}"${d.reference_no ? ` (ref ${d.reference_no})` : ""}` }, { type: "document", source: { type: "url", url } });
@@ -169,6 +174,7 @@ export async function generateReport({ supabase, project, photos, documents }: I
     const url = urls.get(d.storage_path);
     if (url) content.push({ type: "text", text: `Document image: ${documentTypeLabel(d.doc_type)} — "${d.title}"` }, { type: "image", source: { type: "url", url } });
   }
+  const docEnd = content.length;
   for (const p of reportPhotos) {
     const url = urls.get(p.storage_path);
     if (url) content.push({ type: "text", text: `Photo photo_id=${p.id} · category: ${photoCategoryLabel(p.category)} · taken: ${day(p.taken_at) ?? "unknown"}` }, { type: "image", source: { type: "url", url } });
@@ -180,14 +186,30 @@ export async function generateReport({ supabase, project, photos, documents }: I
   }
   content.push({ type: "text", text: `Write all ten sections now with the write_report tool. Use only the facts above.${checklist.some(c => c.required && c.status === "not yet provided") ? " List every required checklist document that is not yet provided in notes_for_user, and do not invent its content." : ""}` });
 
-  const { message: response, usage } = await claudeMessage({
+  const send = (blocks: Anthropic.ContentBlockParam[]) => claudeMessage({
     model,
     max_tokens: 16000,
     system: SYSTEM,
     tools: [TOOL],
     tool_choice: { type: "tool", name: TOOL.name },
-    messages: [{ role: "user", content }],
+    messages: [{ role: "user", content: blocks }],
   }, { timeoutMs: 170_000, attempts: 2 });
+  let sent;
+  try { sent = await send(content); }
+  catch (e) {
+    // Ditolak (400): biasanya PDF/gambar dokumen terlalu besar atau terlalu banyak halaman. Coba lagi tanpa lampiran dokumen utuh.
+    const err = e instanceof AiError ? e : toAiError(e);
+    if (err.status !== 400 || err.reason === "credit" || docEnd === docStart) throw e;
+    const noDocs = [...content.slice(0, docStart), ...content.slice(docEnd)];
+    try { sent = await send(noDocs); }
+    catch (e2) {
+      // Masih ditolak: kirim teks saja (tanpa gambar) supaya laporan tetap jadi dari data dan hasil bacaan sebelumnya.
+      const err2 = e2 instanceof AiError ? e2 : toAiError(e2);
+      if (err2.status !== 400 || err2.reason === "credit") throw e2;
+      sent = await send(noDocs.filter(b => b.type === "text"));
+    }
+  }
+  const { message: response, usage } = sent;
 
   const block = response.content.find(b => b.type === "tool_use");
   if (!block || block.type !== "tool_use") throw new Error("AI tidak mengembalikan laporan. Coba lagi.");
