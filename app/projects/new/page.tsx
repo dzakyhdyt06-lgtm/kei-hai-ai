@@ -1,3 +1,4 @@
+import { ReportTypeField } from "@/components/report-type-field";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
@@ -16,16 +17,10 @@ export default async function NewProjectPage({searchParams}:{searchParams:Promis
       {params.error&&<div className="alert">{params.error}</div>}
       <div className="form-grid">
         <div className="field full"><label htmlFor="name">NAMA PROJECT *</label><input id="name" name="name" required placeholder="Contoh: Tank Fabrication PT ABC"/></div>
-        <div className="field"><label htmlFor="report_template">JENIS LAPORAN *</label>
-          <select id="report_template" name="report_template" required defaultValue="">
-            <option value="" disabled>Pilih jenis laporan…</option>
-            {REPORT_TEMPLATES.map(t => <option key={t.key} value={t.key}>{t.name}</option>)}
-          </select>
-          <div className="subline">Daftar dokumen yang harus disiapkan langsung muncul setelah project dibuat.</div>
-        </div>
+        <ReportTypeField templates={REPORT_TEMPLATES}/>
         <div className="field"><label htmlFor="customer_name">CUSTOMER (OPSIONAL)</label><input id="customer_name" name="customer_name" placeholder="Nama perusahaan customer"/></div>
       </div>
-      <details className="more-fields"><summary>Data tambahan (opsional, AI juga membaca ini dari dokumen)</summary>
+      <details className="more-fields"><summary>Data tambahan (opsional)</summary>
         <div className="form-grid" style={{marginTop:14}}>
           <div className="field"><label htmlFor="site_name">NAMA LOKASI / PLANT</label><input id="site_name" name="site_name" placeholder="Contoh: Plant Cikarang"/></div>
           <div className="field"><label htmlFor="site_address">ALAMAT LOKASI</label><input id="site_address" name="site_address"/></div>
