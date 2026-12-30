@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileDown, Pencil, Printer, Sparkles } from "lucide-react";
+import { FileDown, Pencil, Printer } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { ProjectHeader, ProjectTabs } from "@/components/project-tabs";
 import { SubmitButton, ConfirmButton } from "@/components/confirm-button";
@@ -7,8 +7,6 @@ import { ExportClaudeButton } from "@/components/export-claude-button";
 import { ChecklistPanel } from "@/components/checklist-panel";
 import { DocumentUploader } from "@/components/document-uploader";
 import { PhotoUploader } from "@/components/photo-uploader";
-import { generateReportAction } from "@/app/projects/report-actions";
-import { aiConfigured } from "@/lib/report/generate";
 import type { ChecklistItem, ProjectDocument } from "@/lib/types";
 import { updateProjectStatus, deleteProject } from "@/app/projects/actions";
 import { loadProject } from "@/lib/projects";
@@ -31,7 +29,6 @@ export default async function ProjectDetailPage({params, searchParams}:{params:P
   ]);
   const items = (itemsRes.error ? [] : itemsRes.data ?? []) as ChecklistItem[];
   const documents = (docRows ?? []) as ProjectDocument[];
-  const ai = aiConfigured();
   const empty = !(photos ?? 0) && !(docs ?? 0);
 
   return <AppShell email={user.email||"Owner"} active="projects"><div className="content">
@@ -40,7 +37,7 @@ export default async function ProjectDetailPage({params, searchParams}:{params:P
     <ProjectTabs id={p.id} active="overview" counts={{ photos: photos ?? 0, documents: docs ?? 0 }}/>
     {saved&&<div className="alert success">Perubahan project berhasil disimpan.</div>}
     <section className="step">
-      <div className="step-head"><span className="step-no">1</span><div><h2>Kumpulkan dokumen dan foto</h2><p>Unggah saja, tidak ada yang perlu diisi. AI baru bekerja saat lu tekan Generate laporan.</p></div></div>
+      <div className="step-head"><span className="step-no">1</span><div><h2>Kumpulkan dokumen dan foto</h2><p>Unggah saja, tidak ada yang perlu diisi.</p></div></div>
       {itemsRes.error
         ? <div className="alert info">Daftar dokumen belum aktif. Jalankan <code>supabase/schema-v5-checklist.sql</code> di Supabase SQL Editor.</div>
         : <ChecklistPanel projectId={p.id} template={p.report_template ?? null} items={items} docs={documents}/>}
@@ -52,22 +49,16 @@ export default async function ProjectDetailPage({params, searchParams}:{params:P
     </section>
 
     <section className="step generate-step">
-      <div className="step-head"><span className="step-no">2</span><div><h2>Generate laporan</h2><p>{report ? "Laporan sudah dibuat. Unduh, atau generate ulang kalau ada dokumen dan foto baru." : "Kalau semua sudah terkumpul, klik tombol ini. AI menyusun laporan lengkap dengan foto dan lampiran."}</p></div></div>
+      <div className="step-head"><span className="step-no">2</span><div><h2>Buat laporan di Claude</h2><p>Kalau semua sudah terkumpul, unduh ZIP project ini lalu kirim ke Claude. Claude membuat laporan Word dan PDF format resmi Kei Hai.</p></div></div>
       {empty && <div className="alert info">Unggah minimal beberapa dokumen atau foto dulu supaya laporannya terisi.</div>}
-      <div className="state-actions" style={{justifyContent:"flex-start"}}>
-        {ai
-          ? <form action={generateReportAction}><input type="hidden" name="project_id" value={p.id}/>
-              {report
-                ? <ConfirmButton message="Laporan yang ada akan ditimpa dengan hasil baru dari AI. Lanjutkan?" className="btn secondary"><Sparkles size={14}/> Generate ulang</ConfirmButton>
-                : <SubmitButton pendingText="AI sedang menyusun laporan… (1 sampai 3 menit, jangan tutup halaman)"><Sparkles size={15}/> Generate laporan</SubmitButton>}
-            </form>
-          : <div className="alert info">AI belum aktif. Isi <code>ANTHROPIC_API_KEY</code> di pengaturan hosting.</div>}
-        {report && <>
-          <a href={`/api/projects/${p.id}/report/docx`} className="btn"><FileDown size={14}/> Download Word</a>
-          <Link href={`/projects/${p.id}/report/print`} target="_blank" className="btn secondary"><Printer size={14}/> Cetak / PDF</Link>
-          <Link href={`/projects/${p.id}/report`} className="btn secondary"><Pencil size={14}/> Periksa dan edit</Link>
-        </>}
-      </div>
+      <ExportClaudeButton projectId={p.id}/>
+      <a className="btn full-btn" style={{marginTop:10,display:"block",textAlign:"center"}} href={`https://claude.ai/new?q=${encodeURIComponent(`Pakai skill keihai-project-report untuk membuat Project Completion Report project "${p.name}". Saya akan upload file ZIP project-nya di chat ini. Baca 00_BACA-DULU.txt di dalamnya.`)}`} target="_blank" rel="noopener noreferrer">Buka Claude (pesan sudah terisi)</a>
+      <p className="muted" style={{fontSize:12,marginTop:6}}>Urutan: tekan tombol ZIP dulu, lalu tombol Buka Claude, lalu lampirkan ZIP-nya di chat Claude dan kirim.</p>
+      {report && <div className="state-actions" style={{justifyContent:"flex-start",marginTop:10}}>
+        <a href={`/api/projects/${p.id}/report/docx`} className="btn"><FileDown size={14}/> Download Word</a>
+        <Link href={`/projects/${p.id}/report/print`} target="_blank" className="btn secondary"><Printer size={14}/> Cetak / PDF</Link>
+        <Link href={`/projects/${p.id}/report`} className="btn secondary"><Pencil size={14}/> Laporan lama di aplikasi</Link>
+      </div>}
     </section>
 
     <details className="panel more-panel"><summary>Info project dan opsi lainnya</summary>
@@ -88,12 +79,6 @@ export default async function ProjectDetailPage({params, searchParams}:{params:P
       <section className="panel"><div className="panel-title" style={{marginBottom:8}}>Hapus Project</div><p style={{margin:"0 0 12px",fontSize:13,opacity:.75}}>Menghapus project ini beserta semua foto, dokumen, dan laporannya secara permanen. Tidak bisa dibatalkan.</p><form action={deleteProject}><input type="hidden" name="project_id" value={p.id}/><ConfirmButton message={`Hapus project "${p.name ?? "ini"}" beserta SEMUA foto, dokumen, dan laporannya secara permanen?`} className="btn danger full-btn">Hapus Project</ConfirmButton></form></section>
     </div>
     <div style={{height:18}}/>
-    <section className="panel claude-export"><div className="panel-head"><div><div className="panel-title">Buat Laporan di Claude</div>
-      <p className="muted claude-export-sub">Kumpulkan semua foto, dokumen, dan data project jadi satu ZIP. Upload ZIP itu ke chat Claude, lalu ketik <b>&quot;buatin project report&quot;</b>. Skill Kei Hai Project Report akan membuat Word + PDF format resmi.</p></div></div>
-      <ExportClaudeButton projectId={p.id}/>
-      <a className="btn full-btn" style={{marginTop:10,display:"block",textAlign:"center"}} href={`https://claude.ai/new?q=${encodeURIComponent(`Pakai skill keihai-project-report untuk membuat Project Completion Report project "${p.name}". Saya akan upload file ZIP project-nya di chat ini. Baca 00_BACA-DULU.txt di dalamnya.`)}`} target="_blank" rel="noopener noreferrer">2. Buka Claude (pesan sudah terisi)</a>
-      <p className="muted" style={{fontSize:12,marginTop:6}}>Urutan: tekan tombol ZIP dulu, lalu tombol di atas, lalu lampirkan ZIP-nya di chat Claude dan kirim.</p>
-    </section>
     </details>
   </div></AppShell>;
 }

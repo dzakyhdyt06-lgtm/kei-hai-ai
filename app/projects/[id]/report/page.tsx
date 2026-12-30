@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { BrainCircuit, Download, FileDown, Printer, Sparkles, TriangleAlert } from "lucide-react";
+import { BrainCircuit, Download, FileDown, Printer, TriangleAlert } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { ProjectHeader, ProjectTabs } from "@/components/project-tabs";
-import { ConfirmButton, SubmitButton } from "@/components/confirm-button";
-import { createBlankReport, generateReportAction, saveReport } from "@/app/projects/report-actions";
+import { SubmitButton } from "@/components/confirm-button";
+import { createBlankReport, saveReport } from "@/app/projects/report-actions";
 import { loadProject } from "@/lib/projects";
-import { aiConfigured } from "@/lib/report/generate";
 import { REPORT_SECTIONS, SECTION_PHOTOS, normalizeSections } from "@/lib/report/sections";
 import type { ProjectReport } from "@/lib/types";
 
@@ -25,7 +24,6 @@ export default async function ReportPage({ params, searchParams }: {
     supabase.from("project_documents").select("*", { count: "exact", head: true }).eq("project_id", id),
   ]);
   const report = data as ProjectReport | null;
-  const ai = aiConfigured();
   const hidden = <input type="hidden" name="project_id" value={p.id}/>;
 
   return <AppShell email={user.email || "Owner"} active="projects"><div className="content">
@@ -41,13 +39,10 @@ export default async function ReportPage({ params, searchParams }: {
 
     {!report ? <section className="panel generate-card">
       <div className="empty-icon"><BrainCircuit size={22}/></div>
-      <h2>Buat laporan penyelesaian project</h2>
-      <p>AI membaca data project, {photoCount ?? 0} foto, dan {docCount ?? 0} dokumen (PO, quotation, drawing, sertifikat), lalu menyusun draf laporan. Data yang tidak ada di file akan ditandai <code>[placeholder]</code>, tidak dikarang.</p>
+      <h2>Laporan dibuat lewat Claude</h2>
+      <p>Unduh ZIP project ({photoCount ?? 0} foto, {docCount ?? 0} dokumen) dari halaman project, lalu kirim ke Claude. Di sini kamu juga bisa mulai dari template kosong dan mengisinya sendiri.</p>
       {!photoCount && !docCount && <div className="alert info">Tips: upload foto dan dokumen dulu supaya laporannya lengkap.</div>}
       <div className="state-actions">
-        {ai
-          ? <form action={generateReportAction}>{hidden}<SubmitButton pendingText="AI sedang menulis… (±1 menit)"><Sparkles size={15}/> Generate dengan AI</SubmitButton></form>
-          : <div className="alert info">AI belum aktif. Isi <code>ANTHROPIC_API_KEY</code> di <code>.env.local</code> / hosting untuk memakai fitur ini.</div>}
         <form action={createBlankReport}>{hidden}<SubmitButton className="btn secondary" pendingText="Membuat…">Mulai dari template kosong</SubmitButton></form>
       </div>
     </section> : <>
@@ -85,10 +80,6 @@ export default async function ReportPage({ params, searchParams }: {
         <div className="sticky-save"><SubmitButton><Download size={14}/> Simpan Laporan</SubmitButton></div>
       </form>
 
-      <section className="panel regen">
-        <div><div className="panel-title">Generate ulang dengan AI</div><div className="subline">Menimpa isi semua bagian di atas dengan draf baru. Caption foto yang sudah Anda isi tidak diubah.</div></div>
-        {ai && <form action={generateReportAction}>{hidden}<ConfirmButton message="Isi laporan sekarang akan ditimpa draf baru dari AI. Lanjutkan?" className="btn secondary"><Sparkles size={14}/> Generate ulang</ConfirmButton></form>}
-      </section>
     </>}
   </div></AppShell>;
 }
